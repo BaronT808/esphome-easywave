@@ -1,0 +1,5 @@
+.esphome/
+__pycache__/
+*.pyc
+test_protocol
+build/

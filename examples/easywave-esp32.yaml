@@ -1,0 +1,105 @@
+# Easywave gateway – ESP32 (e.g. ESP32 DevKit)
+# CC1101 wiring: SCLK GPIO18, SI GPIO23, SO GPIO19, CSN GPIO5, GDO0 GPIO17 (send), GDO2 GPIO16 (receive), 3.3V, GND
+esphome:
+  name: easywave-gateway
+  friendly_name: Easywave Gateway
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: github://BaronT808/esphome-easywave@main
+    components: [easywave]
+
+logger:
+api:
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+  miso_pin: GPIO19
+
+# Radio settings for Easywave (868.3 MHz, 2-FSK, 4.76 kHz deviation).
+# Do not set gdo0_pin here: the easywave component drives GDO0 itself.
+cc1101:
+  cs_pin: GPIO5
+  frequency: 868.3MHz
+  modulation_type: 2-FSK
+  fsk_deviation: 4.76kHz
+  symbol_rate: 4000
+  filter_bandwidth: 135kHz
+  foc_limit: Disabled
+
+remote_receiver:
+  pin: GPIO16
+  tolerance: 25%
+  filter: 250us
+  idle: 4ms
+
+easywave:
+  tx_pin: GPIO17
+  # Each received button press: event "esphome.easywave" in Home Assistant.
+  # Needs "Allow the device to perform Home Assistant actions" in the ESPHome integration options.
+  on_receive:
+    - homeassistant.event:
+        event: esphome.easywave
+        data:
+          address: !lambda "return address;"
+          button: !lambda "return button;"
+
+# Own channels (virtual transmitters), up to 16. Teach each one to an actuator:
+# press the actuator's program button, then "Channel N learn".
+switch:
+  - platform: easywave
+    channel: 1
+    name: "Channel 1"
+  - platform: easywave
+    channel: 2
+    name: "Channel 2"
+  - platform: easywave
+    channel: 3
+    name: "Channel 3"
+  - platform: easywave
+    channel: 4
+    name: "Channel 4"
+
+button:
+  - platform: easywave
+    type: calibrate
+    name: "Calibrate"
+  - platform: easywave
+    type: learn
+    channel: 1
+    name: "Channel 1 learn"
+  - platform: easywave
+    type: learn
+    channel: 2
+    name: "Channel 2 learn"
+  - platform: easywave
+    type: learn
+    channel: 3
+    name: "Channel 3 learn"
+  - platform: easywave
+    type: learn
+    channel: 4
+    name: "Channel 4 learn"
+
+number:
+  - platform: easywave
+    name: "Frequency correction"
+
+text_sensor:
+  - platform: easywave
+    type: last_received
+    name: "Last received"
+  - platform: easywave
+    type: calibration
+    name: "Calibration"

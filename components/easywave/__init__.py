@@ -1,0 +1,105 @@
+"""Easywave gateway for ESPHome: control Eldat Easywave actuators and receive
+Easywave transmitters with an ESP32 and a CC1101 radio module.
+
+Copyright (C) 2026 BaronT808 – GPL-3.0
+"""
+
+from esphome import automation, pins
+import esphome.codegen as cg
+from esphome.components import cc1101, remote_base
+import esphome.config_validation as cv
+from esphome.const import CONF_ADDRESS, CONF_FREQUENCY, CONF_ID, CONF_NUMBER, CONF_TRIGGER_ID
+
+CODEOWNERS = ["@BaronT808"]
+DEPENDENCIES = ["cc1101", "remote_receiver"]
+MULTI_CONF = False
+
+CONF_EASYWAVE_ID = "easywave_id"
+CONF_CC1101_ID = "cc1101_id"
+CONF_RECEIVER_ID = "receiver_id"
+CONF_TX_PIN = "tx_pin"
+CONF_FREQUENCY_CORRECTION = "frequency_correction"
+CONF_REPEATS = "repeats"
+CONF_ON_RECEIVE = "on_receive"
+CONF_BUTTON = "button"
+CONF_CHANNEL = "channel"
+
+MAX_CHANNELS = 16
+BUTTONS = ["A", "b", "c", "D"]
+
+easywave_ns = cg.esphome_ns.namespace("easywave")
+EasywaveComponent = easywave_ns.class_(
+    "EasywaveComponent", cg.Component, remote_base.RemoteReceiverListener
+)
+ReceiveTrigger = automation.Trigger.template(cg.std_string, cg.std_string)
+SendAction = easywave_ns.class_("SendAction", automation.Action)
+
+
+def validate_button(value):
+    value = cv.string_strict(value)
+    for b in BUTTONS:
+        if value.lower() == b.lower():
+            return b
+    raise cv.Invalid(f"Button must be one of {', '.join(BUTTONS)}")
+
+
+CONFIG_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.declare_id(EasywaveComponent),
+        cv.GenerateID(CONF_CC1101_ID): cv.use_id(cc1101.CC1101Component),
+        cv.GenerateID(CONF_RECEIVER_ID): cv.use_id(remote_base.RemoteReceiverBase),
+        cv.Required(CONF_TX_PIN): pins.internal_gpio_output_pin_number,
+        cv.Optional(CONF_FREQUENCY, default="868.3MHz"): cv.frequency,
+        cv.Optional(CONF_FREQUENCY_CORRECTION, default=0): cv.All(
+            cv.float_, cv.Range(min=-150, max=150)
+        ),
+        cv.Optional(CONF_REPEATS, default=10): cv.int_range(min=1, max=100),
+        cv.Optional(CONF_ON_RECEIVE): automation.validate_automation(
+            {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(ReceiveTrigger)}
+        ),
+    }
+).extend(cv.COMPONENT_SCHEMA)
+
+
+async def to_code(config):
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)
+    radio = await cg.get_variable(config[CONF_CC1101_ID])
+    cg.add(var.set_radio(radio))
+    receiver = await cg.get_variable(config[CONF_RECEIVER_ID])
+    remote_base.add_listener(receiver, var)
+    cg.add(var.set_tx_pin(config[CONF_TX_PIN]))
+    cg.add(var.set_frequency(config[CONF_FREQUENCY]))
+    cg.add(var.set_initial_correction(config[CONF_FREQUENCY_CORRECTION]))
+    cg.add(var.set_repeats(config[CONF_REPEATS]))
+    for conf in config.get(CONF_ON_RECEIVE, []):
+        trigger = var.get_receive_trigger()
+        await automation.build_automation(
+            trigger, [(cg.std_string, "address"), (cg.std_string, "button")], conf
+        )
+
+
+SEND_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.use_id(EasywaveComponent),
+        cv.Required(CONF_ADDRESS): cv.templatable(cv.hex_int_range(min=0, max=0x3FFFFF)),
+        cv.Required(CONF_BUTTON): cv.templatable(validate_button),
+        cv.Optional(CONF_REPEATS, default=0): cv.templatable(cv.int_range(min=0, max=100)),
+    }
+)
+
+
+@automation.register_action("easywave.send", SendAction, SEND_SCHEMA)
+async def send_action_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    t = await cg.templatable(config[CONF_ADDRESS], args, cg.uint32)
+    cg.add(var.set_address(t))
+    t = await cg.templatable(config[CONF_BUTTON], args, cg.std_string)
+    cg.add(var.set_button(t))
+    t = await cg.templatable(config[CONF_REPEATS], args, cg.int_)
+    cg.add(var.set_repeats(t))
+    return var
+
+
+CHANNEL_SCHEMA = cv.int_range(min=1, max=MAX_CHANNELS)

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="lg" x1="120" y1="0" x2="392" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F5A524"/>
+      <stop offset="1" stop-color="#2EB872"/>
+    </linearGradient>
+  </defs>
+  <path d="M216,90 A40,40 0 0 1 296,90" fill="none" stroke="#9FB3CC" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+  <path d="M186,90 A70,70 0 0 1 326,90" fill="none" stroke="#9FB3CC" stroke-width="12" stroke-linecap="round" opacity="0.55"/>
+  <path d="M156,90 A100,100 0 0 1 356,90" fill="none" stroke="#9FB3CC" stroke-width="12" stroke-linecap="round" opacity="0.3"/>
+  <line x1="256" y1="150" x2="256" y2="90" stroke="#9FB3CC" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="256" cy="90" r="14" fill="#9FB3CC"/>
+  <rect x="40" y="187" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="426" y="187" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="40" y="227" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="426" y="227" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="40" y="267" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="426" y="267" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="40" y="307" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="426" y="307" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="40" y="347" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="426" y="347" width="46" height="18" rx="6" fill="#9FB3CC"/><rect x="167" y="426" width="18" height="46" rx="6" fill="#9FB3CC"/><rect x="207" y="426" width="18" height="46" rx="6" fill="#9FB3CC"/><rect x="247" y="426" width="18" height="46" rx="6" fill="#9FB3CC"/><rect x="287" y="426" width="18" height="46" rx="6" fill="#9FB3CC"/><rect x="327" y="426" width="18" height="46" rx="6" fill="#9FB3CC"/>
+  <rect x="86" y="150" width="340" height="276" rx="44" fill="#2B4C77"/>
+  <rect x="118" y="196" width="276" height="16" rx="8" fill="url(#lg)"/>
+  <path d="M126,322 L126,262 L146,262 L146,262 L166,262 L166,322 L186,322 L186,322 L206,322 L206,262 L226,262 L226,262 L246,262 L246,322 L266,322 L266,262 L286,262 L286,322 L306,322 L306,322 L326,322 L326,262 L346,262 L346,262 L366,262 L366,322 L386,322 L386,322" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="392" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="40" font-weight="bold" fill="#FFFFFF" opacity="0.85">868 MHz</text>
+</svg>

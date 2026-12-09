@@ -1,0 +1,45 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    name: Protocol tests (PC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: g++ -O2 -std=c++17 -Wall -Wextra -Werror -I components tools/test_protocol.cpp -o test_protocol
+      - run: ./test_protocol
+
+  compile:
+    name: Compile ${{ matrix.config }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - examples/easywave-esp32c3
+          - examples/easywave-esp32
+          - firmware/easywave-esp32c3.factory
+          - firmware/easywave-esp32.factory
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install esphome
+      - name: Use the component from this checkout
+        run: |
+          sed -i -E 's#- source: github://BaronT808/esphome-easywave@[^ ]+#- source: { type: local, path: ../components }#' \
+            examples/*.yaml firmware/*.yaml
+      - run: esphome compile ${{ matrix.config }}.yaml

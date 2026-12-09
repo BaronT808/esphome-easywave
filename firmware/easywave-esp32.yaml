@@ -1,0 +1,214 @@
+# Easywave gateway – configuration of the ready-made firmware, ESP32
+# CC1101 wiring: SCLK GPIO18, SI GPIO23, SO GPIO19, CSN GPIO5, GDO0 GPIO17 (send), GDO2 GPIO16 (receive), 3.3V, GND
+esphome:
+  name: easywave-gateway
+  friendly_name: Easywave Gateway
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: github://BaronT808/esphome-easywave@main
+    components: [easywave]
+
+logger:
+api:
+ota:
+  - platform: esphome
+
+wifi:
+  ap:
+
+captive_portal:
+
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+  miso_pin: GPIO19
+
+# Radio settings for Easywave (868.3 MHz, 2-FSK, 4.76 kHz deviation).
+# Do not set gdo0_pin here: the easywave component drives GDO0 itself.
+cc1101:
+  cs_pin: GPIO5
+  frequency: 868.3MHz
+  modulation_type: 2-FSK
+  fsk_deviation: 4.76kHz
+  symbol_rate: 4000
+  filter_bandwidth: 135kHz
+  foc_limit: Disabled
+
+remote_receiver:
+  pin: GPIO16
+  tolerance: 25%
+  filter: 250us
+  idle: 4ms
+
+easywave:
+  tx_pin: GPIO17
+  # Each received button press: event "esphome.easywave" in Home Assistant.
+  # Needs "Allow the device to perform Home Assistant actions" in the ESPHome integration options.
+  on_receive:
+    - homeassistant.event:
+        event: esphome.easywave
+        data:
+          address: !lambda "return address;"
+          button: !lambda "return button;"
+
+# Own channels (virtual transmitters), up to 16. Teach each one to an actuator:
+# press the actuator's program button, then "Channel N learn".
+switch:
+  - platform: easywave
+    channel: 1
+    name: "Channel 1"
+  - platform: easywave
+    channel: 2
+    name: "Channel 2"
+  - platform: easywave
+    channel: 3
+    name: "Channel 3"
+  - platform: easywave
+    channel: 4
+    name: "Channel 4"
+  - platform: easywave
+    channel: 5
+    name: "Channel 5"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 6
+    name: "Channel 6"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 7
+    name: "Channel 7"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 8
+    name: "Channel 8"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 9
+    name: "Channel 9"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 10
+    name: "Channel 10"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 11
+    name: "Channel 11"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 12
+    name: "Channel 12"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 13
+    name: "Channel 13"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 14
+    name: "Channel 14"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 15
+    name: "Channel 15"
+    disabled_by_default: true
+  - platform: easywave
+    channel: 16
+    name: "Channel 16"
+    disabled_by_default: true
+
+button:
+  - platform: easywave
+    type: calibrate
+    name: "Calibrate"
+  - platform: easywave
+    type: learn
+    channel: 1
+    name: "Channel 1 learn"
+  - platform: easywave
+    type: learn
+    channel: 2
+    name: "Channel 2 learn"
+  - platform: easywave
+    type: learn
+    channel: 3
+    name: "Channel 3 learn"
+  - platform: easywave
+    type: learn
+    channel: 4
+    name: "Channel 4 learn"
+  - platform: easywave
+    type: learn
+    channel: 5
+    name: "Channel 5 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 6
+    name: "Channel 6 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 7
+    name: "Channel 7 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 8
+    name: "Channel 8 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 9
+    name: "Channel 9 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 10
+    name: "Channel 10 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 11
+    name: "Channel 11 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 12
+    name: "Channel 12 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 13
+    name: "Channel 13 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 14
+    name: "Channel 14 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 15
+    name: "Channel 15 learn"
+    disabled_by_default: true
+  - platform: easywave
+    type: learn
+    channel: 16
+    name: "Channel 16 learn"
+    disabled_by_default: true
+
+number:
+  - platform: easywave
+    name: "Frequency correction"
+
+text_sensor:
+  - platform: easywave
+    type: last_received
+    name: "Last received"
+  - platform: easywave
+    type: calibration
+    name: "Calibration"
