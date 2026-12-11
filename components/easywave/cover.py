@@ -1,0 +1,30 @@
+import esphome.codegen as cg
+from esphome.components import cover
+import esphome.config_validation as cv
+from esphome.const import CONF_MODE
+
+from . import CHANNEL_SCHEMA, CONF_CHANNEL, CONF_EASYWAVE_ID, EasywaveComponent, easywave_ns
+
+DEPENDENCIES = ["easywave"]
+
+EasywaveCover = easywave_ns.class_("EasywaveCover", cover.Cover, cg.Parented.template(EasywaveComponent))
+
+# Operating modes of Eldat receivers (as in Eldat's own Home Assistant integration):
+#   up_down       AUF/ZU, 2 buttons:        A = open, b = close
+#   up_stop_down  AUF/STOPP/ZU, 3 buttons:  A = open, b = close, c = stop
+MODES = {"up_down": False, "up_stop_down": True}
+
+CONFIG_SCHEMA = cover.cover_schema(EasywaveCover, device_class="shutter").extend(
+    {
+        cv.GenerateID(CONF_EASYWAVE_ID): cv.use_id(EasywaveComponent),
+        cv.Required(CONF_CHANNEL): CHANNEL_SCHEMA,
+        cv.Optional(CONF_MODE, default="up_down"): cv.one_of(*MODES, lower=True),
+    }
+)
+
+
+async def to_code(config):
+    var = await cover.new_cover(config)
+    await cg.register_parented(var, config[CONF_EASYWAVE_ID])
+    cg.add(var.set_channel(config[CONF_CHANNEL]))
+    cg.add(var.set_has_stop(MODES[config[CONF_MODE]]))
