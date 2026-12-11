@@ -57,7 +57,8 @@ class EasywaveComponent : public Component, public remote_base::RemoteReceiverLi
 
   // Sending
   void send(uint32_t address, char button, int repeats = 0);
-  void send_channel(int channel, bool on) { this->send(this->channel_address(channel), on ? 'A' : 'b'); }
+  void send_channel(int channel, bool on) { this->send_channel_button(channel, on ? 'A' : 'b'); }
+  void send_channel_button(int channel, char button) { this->send(this->channel_address(channel), button); }
   void learn_channel(int channel) { this->send(this->channel_address(channel), 'A', LEARN_REPEATS); }
   uint32_t channel_address(int channel) const { return easywave::channel_address(this->seed_, channel); }
 

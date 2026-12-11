@@ -30,15 +30,16 @@ by **whitewhidow** – see section 11.
 ### 2. What it can do
 
 - **Send:** up to 16 own channels. Each channel is a virtual transmitter with its own address. You
-  teach it to an actuator once, then it appears as a switch in Home Assistant.
+  teach it to an actuator once, then it appears in Home Assistant as a switch, a blind (open / close,
+  optionally stop) or a push button – whatever fits the actuator's operating mode.
 - **Receive:** every Easywave transmitter is recognised automatically. Each button press shows up as
   sensor "Last received" (e.g. `3e2e50 A`) and as event `esphome.easywave` for automations.
 - **Calibrate:** cheap CC1101 modules are often 50–100 kHz off. One button press plus holding a
   transmitter button for 10 seconds finds the right frequency and stores it.
 - **Your existing transmitters keep working.** Every actuator stores up to 32 transmitters.
 
-> ℹ️ Easywave is one-way: actuators do not report their state. The switch in Home Assistant shows the
-> last command sent from Home Assistant, not what someone did with a hand transmitter.
+> ℹ️ Easywave is one-way: actuators do not report their state. Switches and blinds in Home Assistant show
+> the last command sent from Home Assistant, not what someone did with a hand transmitter.
 
 ### 3. What you need
 
@@ -99,10 +100,47 @@ easywave:
 
 | Platform | Entities |
 |---|---|
-| `switch` | `channel: 1..16` – one switch per own channel |
-| `button` | `type: learn` with `channel:` – teach a channel; `type: calibrate` – start calibration |
+| `switch` | `channel: 1..16` – ON/OFF: A = on, b = off |
+| `cover` | `channel:`, `mode: up_down` (A = open, b = close) or `mode: up_stop_down` (plus c = stop) |
+| `button` | `type: press` with `channel:` and `button:` (A, b, c, D; default A) – one button press, for IMPULSE or UNIVERSAL mode; `type: learn` with `channel:` – teach a channel; `type: calibrate` – start calibration |
 | `number` | frequency correction in kHz (stored on the device) |
 | `text_sensor` | `type: last_received` – last button press; `type: calibration` – calibration result |
+
+#### Which entity for which actuator?
+
+Each channel is one virtual transmitter. Give it the entity type that matches the operating mode the
+actuator is (or will be) taught in. The button assignment is the same as in Eldat's own Home Assistant
+integration:
+
+| Operating mode of the actuator | Entity in this component | Buttons sent |
+|---|---|---|
+| IMPULSE (1 button) | `button`, `type: press` | A |
+| ON / OFF (2 buttons) | `switch` | A = on, b = off |
+| UP / DOWN (2 buttons) | `cover`, `mode: up_down` | A = open, b = close |
+| UP / STOP / DOWN (3 buttons) | `cover`, `mode: up_stop_down` | A = open, b = close, c = stop |
+| UNIVERSAL (4 buttons) | four `button`s, `type: press`, `button: A` / `b` / `c` / `D` | one each |
+
+```yaml
+cover:
+  - platform: easywave
+    channel: 5
+    mode: up_stop_down
+    name: "Living room blind"
+
+button:
+  - platform: easywave
+    type: press
+    channel: 6
+    button: A
+    name: "Garage door impulse"
+```
+
+Use each channel for only one entity type (except UNIVERSAL, which needs several buttons on the same
+channel). The firmware from the web installer has 16 switches; after "Take control" in the ESPHome
+Device Builder you can change single channels to `cover` or `button`. The addresses stay the same, so
+taught actuators keep working.
+
+#### Sending any telegram
 
 Send any Easywave telegram from an automation, e.g. to imitate your existing hand transmitter:
 
@@ -129,12 +167,19 @@ correction** yourself.
 
 ### 8. Teaching an actuator (channels)
 
-1. Put the actuator into learn mode. On an Eldat RCJ01: press the program button briefly (< 1.6 s),
-   the LED blinks.
-2. In Home Assistant press **Channel 1 learn**. The ESP sends for about 3 seconds; the LED lights for
-   about 4 seconds – the channel is stored.
-3. Return the actuator to normal mode (RCJ01: press the program button briefly several times).
-4. **Channel 1** now switches this actuator. Rename it in Home Assistant, e.g. to "Terrace light".
+Teaching works the same way as with Eldat's own Home Assistant integration: the actuator waits in
+program mode, Home Assistant sends button A once.
+
+1. Decide on the operating mode (table in section 6) and give the channel the matching entity type.
+2. Put the actuator into program mode **for this operating mode** – see its manual. On an Eldat RCJ01
+   (ON/OFF): press the program button briefly (< 1.6 s), the LED blinks.
+3. In Home Assistant press **Channel 1 learn**. The ESP sends button A for about 3 seconds.
+4. **Check:** did the actuator's LED light steadily for about 4 seconds (or did the actuator confirm
+   in another way, see its manual)? Then the channel is stored. If not: back to step 2, move the ESP
+   closer or calibrate again.
+5. Make sure the actuator has left program mode – the LED must no longer blink (RCJ01: press the
+   program button briefly several times).
+6. **Channel 1** now controls this actuator. Rename it in Home Assistant, e.g. to "Terrace light".
 
 Channel addresses are derived from the ESP's MAC address, so two gateways in the neighbourhood never
 share an address. If you replace the ESP, teach the channels again. The firmware from the web
@@ -172,6 +217,9 @@ Each press is reported once, also when the button is held.
   by whitewhidow. No code was copied; that repository has no license file, only the protocol facts
   documented there were used.
 - Radio driver: the [ESPHome `cc1101` component](https://esphome.io/components/cc1101/) (GPL-3.0 / MIT).
+- Operating modes and teaching procedure follow ELDAT's own
+  [Home Assistant integration](https://github.com/eldateas/HomeAssistant-Integration) (MIT). Only the
+  button assignment and the procedure were taken over, no code.
 - Web installer: [ESP Web Tools](https://esphome.github.io/esp-web-tools/) (Apache-2.0).
 - Not affiliated with or endorsed by ELDAT EaS GmbH. "Easywave" is a trademark of its owner.
 
@@ -209,15 +257,16 @@ von **whitewhidow** erarbeitet – siehe Abschnitt 11.
 ### 2. Was es kann
 
 - **Senden:** bis zu 16 eigene Kanäle. Jeder Kanal ist ein virtueller Handsender mit eigener Adresse.
-  Du lernst ihn einmal an einem Aktor an, danach erscheint er als Schalter in Home Assistant.
+  Du lernst ihn einmal an einem Aktor an, danach erscheint er in Home Assistant als Schalter, als
+  Rollladen (Auf / Zu, wahlweise mit Stopp) oder als Taster – passend zur Betriebsart des Aktors.
 - **Empfangen:** Jeder Easywave-Sender wird automatisch erkannt. Jeder Tastendruck erscheint im
   Sensor „Last received“ (z. B. `3e2e50 A`) und als Ereignis `esphome.easywave` für Automationen.
 - **Kalibrieren:** Günstige CC1101-Module liegen oft 50–100 kHz daneben. Ein Knopfdruck plus
   10 Sekunden eine Handsendertaste halten findet die richtige Frequenz und speichert sie.
 - **Deine vorhandenen Handsender funktionieren weiter.** Jeder Aktor speichert bis zu 32 Sender.
 
-> ℹ️ Easywave funkt nur in eine Richtung: Aktoren melden ihren Zustand nicht zurück. Der Schalter in
-> Home Assistant zeigt den letzten Befehl aus Home Assistant, nicht was jemand am Handsender gedrückt hat.
+> ℹ️ Easywave funkt nur in eine Richtung: Aktoren melden ihren Zustand nicht zurück. Schalter und
+> Rollläden in Home Assistant zeigen den letzten Befehl aus Home Assistant, nicht was jemand am Handsender gedrückt hat.
 
 ### 3. Was du brauchst
 
@@ -278,10 +327,47 @@ easywave:
 
 | Plattform | Entitäten |
 |---|---|
-| `switch` | `channel: 1..16` – ein Schalter pro eigenem Kanal |
-| `button` | `type: learn` mit `channel:` – Kanal anlernen; `type: calibrate` – Kalibrierung starten |
+| `switch` | `channel: 1..16` – EIN/AUS: A = Ein, b = Aus |
+| `cover` | `channel:`, `mode: up_down` (A = Auf, b = Zu) oder `mode: up_stop_down` (zusätzlich c = Stopp) |
+| `button` | `type: press` mit `channel:` und `button:` (A, b, c, D; Standard A) – ein Tastendruck, für Betriebsart IMPULS oder UNIVERSAL; `type: learn` mit `channel:` – Kanal anlernen; `type: calibrate` – Kalibrierung starten |
 | `number` | Frequenzkorrektur in kHz (wird im Gerät gespeichert) |
 | `text_sensor` | `type: last_received` – letzter Tastendruck; `type: calibration` – Ergebnis der Kalibrierung |
+
+#### Welche Entität für welchen Aktor?
+
+Jeder Kanal ist ein virtueller Handsender. Gib ihm den Entitätstyp, der zur Betriebsart passt, in der
+der Aktor angelernt ist (oder wird). Die Tastenbelegung ist dieselbe wie in Eldats eigener
+Home-Assistant-Integration:
+
+| Betriebsart des Aktors | Entität in dieser Komponente | Gesendete Tasten |
+|---|---|---|
+| IMPULS (1 Taste) | `button`, `type: press` | A |
+| EIN / AUS (2 Tasten) | `switch` | A = Ein, b = Aus |
+| AUF / ZU (2 Tasten) | `cover`, `mode: up_down` | A = Auf, b = Zu |
+| AUF / STOPP / ZU (3 Tasten) | `cover`, `mode: up_stop_down` | A = Auf, b = Zu, c = Stopp |
+| UNIVERSAL (4 Tasten) | vier `button`, `type: press`, `button: A` / `b` / `c` / `D` | je eine |
+
+```yaml
+cover:
+  - platform: easywave
+    channel: 5
+    mode: up_stop_down
+    name: "Rollladen Wohnzimmer"
+
+button:
+  - platform: easywave
+    type: press
+    channel: 6
+    button: A
+    name: "Garagentor Impuls"
+```
+
+Nutze jeden Kanal nur für einen Entitätstyp (außer UNIVERSAL, das braucht mehrere Taster auf demselben
+Kanal). Die Firmware aus dem Web-Installer hat 16 Schalter; nach „Take control“ im ESPHome Device
+Builder kannst du einzelne Kanäle auf `cover` oder `button` umstellen. Die Adressen bleiben gleich,
+angelernte Aktoren funktionieren also weiter.
+
+#### Beliebige Telegramme senden
 
 Beliebige Easywave-Telegramme aus einer Automation senden, z. B. um den vorhandenen Handsender
 nachzuahmen:
@@ -309,12 +395,19 @@ auch selbst unter **Frequency correction** eintragen.
 
 ### 8. Aktor anlernen (Kanäle)
 
-1. Aktor in den Lernmodus bringen. Beim Eldat RCJ01: Programmiertaste kurz drücken (< 1,6 s), die LED
-   blinkt.
-2. In Home Assistant **Channel 1 learn** drücken. Der ESP sendet etwa 3 Sekunden, die LED leuchtet
-   etwa 4 Sekunden – der Kanal ist gespeichert.
-3. Aktor zurück in den Betrieb bringen (RCJ01: Programmiertaste mehrfach kurz drücken).
-4. **Channel 1** schaltet jetzt diesen Aktor. In Home Assistant umbenennen, z. B. in „Terrassenlicht“.
+Das Anlernen läuft genauso wie in Eldats eigener Home-Assistant-Integration: Der Aktor wartet im
+Programmiermodus, Home Assistant sendet einmal Taste A.
+
+1. Betriebsart festlegen (Tabelle in Abschnitt 6) und dem Kanal den passenden Entitätstyp geben.
+2. Aktor in den Programmiermodus **für diese Betriebsart** bringen – siehe seine Bedienungsanleitung.
+   Beim Eldat RCJ01 (EIN/AUS): Programmiertaste kurz drücken (< 1,6 s), die LED blinkt.
+3. In Home Assistant **Channel 1 learn** drücken. Der ESP sendet etwa 3 Sekunden lang Taste A.
+4. **Prüfen:** Hat die LED am Aktor etwa 4 Sekunden durchgehend geleuchtet (oder hat der Aktor das
+   Anlernen anders quittiert, siehe Anleitung)? Dann ist der Kanal gespeichert. Wenn nicht: zurück zu
+   Schritt 2, den ESP näher heranbringen oder neu kalibrieren.
+5. Sicherstellen, dass der Aktor den Programmiermodus verlassen hat – die LED darf nicht mehr blinken
+   (RCJ01: Programmiertaste mehrfach kurz drücken).
+6. **Channel 1** steuert jetzt diesen Aktor. In Home Assistant umbenennen, z. B. in „Terrassenlicht“.
 
 Die Kanaladressen werden aus der MAC-Adresse des ESP berechnet, zwei Gateways in der Nachbarschaft
 haben also nie dieselbe Adresse. Wenn du den ESP tauschst, die Kanäle neu anlernen. Die Firmware aus
@@ -352,6 +445,9 @@ Tastendruck wird einmal gemeldet, auch wenn die Taste gehalten wird.
   von whitewhidow. Es wurde kein Code übernommen; das Repository hat keine Lizenzdatei, genutzt
   wurden nur die dort dokumentierten Protokoll-Fakten.
 - Funktreiber: die [ESPHome-Komponente `cc1101`](https://esphome.io/components/cc1101/) (GPL-3.0 / MIT).
+- Betriebsarten und Ablauf beim Anlernen nach ELDATs eigener
+  [Home-Assistant-Integration](https://github.com/eldateas/HomeAssistant-Integration) (MIT). Übernommen
+  wurden nur die Tastenbelegung und der Ablauf, kein Code.
 - Web-Installer: [ESP Web Tools](https://esphome.github.io/esp-web-tools/) (Apache-2.0).
 - Kein Projekt von ELDAT EaS GmbH und nicht von ELDAT unterstützt. „Easywave“ ist eine Marke ihres
   Inhabers.

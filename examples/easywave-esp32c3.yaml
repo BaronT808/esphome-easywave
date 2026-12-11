@@ -58,6 +58,11 @@ easywave:
 
 # Own channels (virtual transmitters), up to 16. Teach each one to an actuator:
 # press the actuator's program button, then "Channel N learn".
+# Choose one entity type per channel, matching the operating mode of the actuator:
+#   switch                         ON/OFF (2 buttons): A = on, b = off
+#   cover, mode: up_down           UP/DOWN (2 buttons): A = open, b = close
+#   cover, mode: up_stop_down      UP/STOP/DOWN (3 buttons): A = open, b = close, c = stop
+#   button, type: press            IMPULSE (1 button, A) or UNIVERSAL (one entity per button A, b, c, D)
 switch:
   - platform: easywave
     channel: 1
@@ -72,7 +77,18 @@ switch:
     channel: 4
     name: "Channel 4"
 
+cover:
+  - platform: easywave
+    channel: 5
+    mode: up_stop_down
+    name: "Channel 5 blind"
+
 button:
+  - platform: easywave
+    type: press
+    channel: 6
+    button: A
+    name: "Channel 6 impulse"
   - platform: easywave
     type: calibrate
     name: "Calibrate"
