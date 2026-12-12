@@ -27,9 +27,8 @@ def normalize_button(button: str) -> str | None:
 
 
 def with_pair(buttons: list[str], button: str) -> list[str]:
-    """Add a button and its partner (A with B, C with D), in A-B-C-D order."""
-    i = BUTTONS.index(button)
-    wanted = set(buttons) | {button, BUTTONS[i ^ 1]}
+    """Add a heard button, keep A-B-C-D order (only real buttons: an RT21 may have just one)."""
+    wanted = set(buttons) | {button}
     return [b for b in BUTTONS if b in wanted]
 
 
