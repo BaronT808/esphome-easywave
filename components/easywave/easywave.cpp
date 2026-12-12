@@ -32,6 +32,11 @@ void EasywaveComponent::setup() {
   gpio_set_direction(pin, GPIO_MODE_INPUT);
 
   this->apply_frequency_(this->correction_);
+  this->publish_learn_("Ready: put the actuator into program mode, then press 'learn' of the channel");
+#ifdef USE_EASYWAVE_API_ACTION
+  // Built-in Home Assistant action esphome.<device>_easywave_send (no YAML needed)
+  this->register_service(&EasywaveComponent::api_send, "easywave_send", {"address", "key", "repeats"});
+#endif
 #ifdef USE_NUMBER
   if (this->correction_number_ != nullptr) this->correction_number_->publish_state(this->correction_);
 #endif
@@ -66,7 +71,21 @@ void EasywaveComponent::send(uint32_t address, char button, int repeats) {
     return;
   }
   ESP_LOGI(TAG, "Send address %06x, button %c", (unsigned) address, button);
-  this->jobs_.push_back({bits, repeats > 0 ? repeats : this->repeats_});
+  this->jobs_.push_back({bits, repeats > 0 ? repeats : this->repeats_, 0});
+  // We do not hear our own telegrams: tell entities that follow this address (listen:) directly
+  for (auto *l : this->state_listeners_)
+    if (l->follows_own_sends() && l->listens_to(address & 0x3FFFFF)) l->on_transmitter_press(button);
+}
+
+void EasywaveComponent::learn_channel(int channel) {
+  uint32_t address = this->channel_address(channel);
+  std::string bits = encode(address, 'A');
+  if (bits.empty()) return;
+  ESP_LOGI(TAG, "Teach channel %d: send address %06x, button A", channel, (unsigned) address);
+  this->jobs_.push_back({bits, LEARN_REPEATS, channel});
+  char msg[80];
+  snprintf(msg, sizeof(msg), "Channel %d: sending button A for about 3 s ...", channel);
+  this->publish_learn_(msg);
 }
 
 // One telegram: lead chip + 32 Manchester bits, timed by hand (the CC1101 modulates GDO0 directly)
@@ -92,6 +111,9 @@ void EasywaveComponent::transmit_one_(const std::string &bits) {
 void EasywaveComponent::loop() {
   uint32_t now = millis();
 
+  std::string released;
+  if (this->press_.poll(now, &released)) this->fire_release_(released);
+
   // Calibration sweep
   if (this->cal_step_ >= 0 && now - this->cal_step_time_ >= CAL_STEP_MS) {
     this->cal_step_++;
@@ -112,7 +134,17 @@ void EasywaveComponent::loop() {
   gpio_set_direction(pin, GPIO_MODE_OUTPUT);
   Job &job = this->jobs_.front();
   this->transmit_one_(job.bits);
-  if (--job.remaining <= 0) this->jobs_.pop_front();
+  if (--job.remaining <= 0) {
+    if (job.learn_channel > 0) {
+      char msg[160];
+      snprintf(msg, sizeof(msg),
+               "Channel %d: done. Did the actuator LED light for about 4 s? Yes: taught. No: program mode "
+               "on, ESP closer or calibrate, try again",
+               job.learn_channel);
+      this->publish_learn_(msg);
+    }
+    this->jobs_.pop_front();
+  }
   delayMicroseconds(GAP_US);  // gap belongs to the telegram, the receiver must not see our own signal
   gpio_set_direction(pin, GPIO_MODE_INPUT);
   this->radio_->begin_rx();
@@ -146,6 +178,22 @@ void EasywaveComponent::finish_calibration_() {
   ESP_LOGI(TAG, "Calibration %s", msg);
   this->publish_calibration_(msg);
   this->set_correction(result);
+}
+
+void EasywaveComponent::publish_learn_(const std::string &text) {
+#ifdef USE_TEXT_SENSOR
+  if (this->learn_status_ != nullptr) this->learn_status_->publish_state(text);
+#endif
+}
+
+void EasywaveComponent::fire_release_(const std::string &bits) {
+  char addr[8];
+  snprintf(addr, sizeof(addr), "%06x", (unsigned) bits_address(bits));
+  std::string button(1, bits_button(bits));
+  ESP_LOGD(TAG, "Released address %s, button %s", addr, button.c_str());
+  for (auto *l : this->state_listeners_)
+    if (l->listens_to(bits_address(bits))) l->on_transmitter_release(bits_button(bits));
+  this->release_trigger_.trigger(std::string(addr), button);
 }
 
 void EasywaveComponent::publish_calibration_(const std::string &text) {
@@ -187,10 +235,10 @@ bool EasywaveComponent::on_receive(remote_base::RemoteReceiveData data) {
       if (!twice) continue;
     }
     handled = true;
-    bool held = f.bits == this->last_bits_ && now - this->last_ms_ < 400;
-    this->last_bits_ = f.bits;
-    this->last_ms_ = now;
-    if (held) continue;  // same button still pressed
+    std::string released;
+    bool new_press = this->press_.frame(f.bits, now, &released);
+    if (!released.empty()) this->fire_release_(released);
+    if (!new_press) continue;  // same button still pressed
     char addr[8];
     snprintf(addr, sizeof(addr), "%06x", (unsigned) f.address());
     std::string button(1, f.button());
@@ -199,6 +247,8 @@ bool EasywaveComponent::on_receive(remote_base::RemoteReceiveData data) {
 #ifdef USE_TEXT_SENSOR
     if (this->last_received_ != nullptr) this->last_received_->publish_state(std::string(addr) + " " + button);
 #endif
+    for (auto *l : this->state_listeners_)
+      if (l->listens_to(f.address())) l->on_transmitter_press(f.button());
     this->receive_trigger_.trigger(std::string(addr), button);
   }
   return handled;

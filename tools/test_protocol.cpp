@@ -51,7 +51,7 @@ int main(int argc, char **argv) {
   //    (checksum table incl. bit 8 verified with these).
   const uint32_t addr = 0x3e2e50;
   CHECK(encode(addr, 'A') == "11111000101110010100001011000111", "encode A");
-  CHECK(encode(addr, 'b') == "11111000101110010100000011111101", "encode b");
+  CHECK(encode(addr, 'B') == "11111000101110010100000011111101", "encode b");
 
   // 2) Own channel addresses: stable, unique, valid checksum, and the same as gateway v13
   CHECK(channel_address(fnv1a((const uint8_t *) "\x3c\x0d\x0d\x42\x04\x88", 6), 1) == 0x262ac0, "address ch1");
@@ -60,7 +60,7 @@ int main(int argc, char **argv) {
     for (int ch = 1; ch <= MAX_CHANNELS; ch++) {
       uint32_t a = channel_address(seed, ch);
       for (int other = 1; other < ch; other++) CHECK(channel_address(seed, other) != a, "address collision");
-      for (char btn : {'A', 'b'}) {
+      for (char btn : {'A', 'B'}) {
         std::string f = encode(a, btn);
         CHECK(f.size() == 32, "own address %06x has unknown checksum", (unsigned) a);
         auto d = decode(to_pulses(f, 0, 0, rng));
@@ -77,10 +77,10 @@ int main(int argc, char **argv) {
     std::vector<int32_t> x;
     for (int k = 0; k < 20; k++) x.push_back((sign(rng) ? 1 : -1) * noise(rng));
     x.push_back(-6000);
-    auto p = to_pulses(encode(addr, 'b'), (t % 5 - 2) * 60, 40, rng);
+    auto p = to_pulses(encode(addr, 'B'), (t % 5 - 2) * 60, 40, rng);
     x.insert(x.end(), p.begin(), p.end());
     for (auto &f : decode(x))
-      if (f.checksum_ok && f.address() == addr && f.button() == 'b') {
+      if (f.checksum_ok && f.address() == addr && f.button() == 'B') {
         found++;
         break;
       }
@@ -107,7 +107,7 @@ int main(int argc, char **argv) {
       for (int st = 0; st < 31; st++) {
         float off = -150 + 10 * st;
         if (std::fabs(off - truth) > 18) continue;
-        auto p = to_pulses(encode(addr, 'b'), (int) std::lround(-5.0f * (off - truth)), 25, rng);
+        auto p = to_pulses(encode(addr, 'B'), (int) std::lround(-5.0f * (off - truth)), 25, rng);
         float a;
         if (asymmetry(p, &a)) fit.add(off, a);
       }
@@ -142,6 +142,23 @@ int main(int argc, char **argv) {
     printf("Aufnahmen / recordings: %d/%d erkannt / decoded\n", ok, lines);
     CHECK(ok >= lines * 95 / 100, "too few real recordings decoded");
   }
+
+  // Press / release
+  {
+    PressTracker t;
+    std::string rel;
+    std::string a = encode(addr, 'A'), b = encode(addr, 'B');
+    CHECK(t.frame(a, 1000, &rel) && rel.empty(), "first telegram = new press");
+    CHECK(!t.frame(a, 1040, &rel) && rel.empty(), "repeat while held = no new press");
+    CHECK(!t.poll(1300, &rel), "no release while held");
+    CHECK(t.poll(1440, &rel) && rel == a, "release after gap");
+    CHECK(!t.poll(1500, &rel), "release only once");
+    CHECK(t.frame(a, 1600, &rel) && rel.empty(), "press again after release");
+    CHECK(t.frame(b, 1640, &rel) && rel == a, "other button releases the first");
+    CHECK(t.poll(2100, &rel) && rel == b, "second button released");
+    CHECK(bits_address(b) == addr && bits_button(b) == 'B', "bits_address / bits_button");
+  }
+
 
   printf(failures ? "\n%d Fehler / failures\n" : "\nAlle Tests bestanden / all tests passed\n", failures);
   return failures ? 1 : 0;

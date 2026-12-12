@@ -212,3 +212,6 @@ text_sensor:
   - platform: easywave
     type: calibration
     name: "Calibration"
+  - platform: easywave
+    type: learn
+    name: "Learn status"
