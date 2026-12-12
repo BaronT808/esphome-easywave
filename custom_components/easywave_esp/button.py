@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import EasywaveConfigEntry
-from .const import BUTTONS, MODE_IMPULSE, MODE_UNIVERSAL, SUBENTRY_RECEIVER
+from .const import BUTTONS, MODE_IMPULSE, MODE_UNIVERSAL, SUBENTRY_RECEIVER, SUBENTRY_TRANSMITTER
 from .entity import EasywaveEntity
 
 
@@ -21,10 +21,14 @@ async def async_setup_entry(
 ) -> None:
     """Add the buttons."""
     for subentry in entry.subentries.values():
-        if subentry.subentry_type != SUBENTRY_RECEIVER:
-            continue
         mode = subentry.data.get("mode")
-        if mode == MODE_IMPULSE:
+        if subentry.subentry_type == SUBENTRY_TRANSMITTER:
+            # press the hand transmitter's buttons from Home Assistant
+            mode = SUBENTRY_TRANSMITTER
+            buttons = BUTTONS
+        elif subentry.subentry_type != SUBENTRY_RECEIVER:
+            continue
+        elif mode == MODE_IMPULSE:
             buttons = ["A"]
         elif mode == MODE_UNIVERSAL:
             buttons = BUTTONS
@@ -46,8 +50,8 @@ class EasywaveButton(EasywaveEntity, ButtonEntity):
         if mode == MODE_IMPULSE:
             self._attr_translation_key = "impulse"
         else:
-            self._attr_translation_key = "universal"
-            self._attr_translation_placeholders = {"button": button}
+            self._attr_translation_key = "universal" if mode == MODE_UNIVERSAL else "transmitter"
+            self._attr_translation_placeholders = {"button": button.upper()}
 
     async def async_press(self) -> None:
         """Send the button."""

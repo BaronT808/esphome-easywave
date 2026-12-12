@@ -1,16 +1,24 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Choose the Easywave gateway",
-        "description": "Choose the ESPHome action of your Easywave gateway. Afterwards, add devices to this integration with \"Teach receiver\" and \"Add transmitter\".",
+        "description": "Choose the ESPHome device that runs the easywave component. Afterwards, add devices to this integration with \"Teach receiver\" and \"Add transmitter\".",
         "data": {
-          "send_service": "ESPHome action of the gateway"
+          "device": "ESPHome device"
         }
+      },
+      "discovery_confirm": {
+        "title": "Easywave gateway found",
+        "description": "Found the ESPHome device \"{name}\". Add it as Easywave gateway?"
       }
     },
+    "error": {
+      "no_action": "The action \"easywave_send\" is missing on this device. Add the \"actions:\" block under \"api:\" in its ESPHome YAML, install again and retry."
+    },
     "abort": {
-      "no_gateway": "No Easywave gateway found. The gateway's ESPHome YAML needs the block \"api: actions: easywave_send\" (see the guide), and the device must be connected.",
+      "no_esphome": "No ESPHome device found in Home Assistant.",
       "already_configured": "This gateway is already set up."
     }
   },
@@ -77,11 +85,11 @@
   "selector": {
     "mode": {
       "options": {
-        "on_off": "ON/OFF (button A = on, b = off)",
-        "up_down": "UP/DOWN (A = up, b = down)",
-        "up_stop_down": "UP/STOP/DOWN (A = up, b = down, c = stop)",
+        "on_off": "ON/OFF (button A = on, B = off)",
+        "up_down": "UP/DOWN (A = up, B = down)",
+        "up_stop_down": "UP/STOP/DOWN (A = up, B = down, C = stop)",
         "impulse": "IMPULSE (1 button)",
-        "universal": "UNIVERSAL (4 buttons A, b, c, D)",
+        "universal": "UNIVERSAL (4 buttons A, B, C, D)",
         "heating": "HEATING ON/OFF (repeated every 4 hours)"
       }
     }
@@ -93,6 +101,9 @@
       },
       "universal": {
         "name": "Button {button}"
+      },
+      "transmitter": {
+        "name": "Send button {button}"
       }
     },
     "event": {
@@ -102,8 +113,8 @@
           "event_type": {
             "state": {
               "press_a": "Button A",
-              "press_b": "Button b",
-              "press_c": "Button c",
+              "press_b": "Button B",
+              "press_c": "Button C",
               "press_d": "Button D"
             }
           }

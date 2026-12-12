@@ -27,6 +27,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
     TextSelector,
 )
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
     CONF_ADDRESS,
@@ -47,11 +48,22 @@ from .const import (
 from .gateway import EasywaveGateway, new_address, normalize_button
 
 CONF_NAME = "name"
+CONF_DEVICE = "device"
 
 
-def _send_services(hass: HomeAssistant) -> list[str]:
-    """ESPHome actions that look like our gateway's send action."""
-    return sorted(s for s in hass.services.async_services_for_domain("esphome") if s.endswith(SEND_ACTION_SUFFIX))
+def send_service_for(node: str) -> str:
+    """ESPHome names the action <node name with _>_<action>."""
+    return f"{node.replace('-', '_')}_{SEND_ACTION_SUFFIX}"
+
+
+def _esphome_nodes(hass: HomeAssistant) -> dict[str, str]:
+    """All ESPHome devices in HA: node name -> display name."""
+    nodes: dict[str, str] = {}
+    for entry in hass.config_entries.async_entries("esphome"):
+        node = entry.data.get("device_name")
+        if node:
+            nodes[node] = f"{entry.title} ({node})" if entry.title != node else node
+    return nodes
 
 
 def _used_addresses(entry: ConfigEntry) -> set[int]:
@@ -66,9 +78,13 @@ def _area_name(hass: HomeAssistant, area_id: str | None) -> str | None:
 
 
 class EasywaveConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Add an ESP gateway."""
+    """Add an ESP gateway: pick the ESPHome device, or confirm a discovered one."""
 
     VERSION = 1
+
+    def __init__(self) -> None:
+        """Initialize."""
+        self._node: str | None = None
 
     @classmethod
     @callback
@@ -79,26 +95,60 @@ class EasywaveConfigFlow(ConfigFlow, domain=DOMAIN):
             SUBENTRY_TRANSMITTER: TransmitterSubentryFlow,
         }
 
+    async def _async_create(self, node: str) -> ConfigFlowResult:
+        await self.async_set_unique_id(node)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=node, data={CONF_SEND_SERVICE: send_service_for(node)})
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Choose the ESP (its ESPHome action ..._easywave_send)."""
-        services = _send_services(self.hass)
-        if not services:
-            return self.async_abort(reason="no_gateway")
+        """Choose the ESPHome device that runs the easywave component."""
+        nodes = _esphome_nodes(self.hass)
+        if not nodes:
+            return self.async_abort(reason="no_esphome")
+        errors: dict[str, str] = {}
         if user_input is not None:
-            service = user_input[CONF_SEND_SERVICE]
-            await self.async_set_unique_id(service)
-            self._abort_if_unique_id_configured()
-            title = service.removesuffix(SEND_ACTION_SUFFIX).strip("_") or "Easywave"
-            return self.async_create_entry(title=f"Easywave ({title})", data={CONF_SEND_SERVICE: service})
+            node = user_input[CONF_DEVICE]
+            if self.hass.services.has_service("esphome", send_service_for(node)):
+                return await self._async_create(node)
+            errors["base"] = "no_action"
+        with_action = [n for n in nodes if self.hass.services.has_service("esphome", send_service_for(n))]
+        default = (with_action or list(nodes))[0]
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_SEND_SERVICE, default=services[0]): SelectSelector(
-                        SelectSelectorConfig(options=services, mode=SelectSelectorMode.DROPDOWN)
+                    vol.Required(CONF_DEVICE, default=default): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[SelectOptionDict(value=n, label=t) for n, t in nodes.items()],
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
                     )
                 }
             ),
+            errors=errors,
+        )
+
+    async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
+        """An ESPHome device called easywave... was found on the network."""
+        node = discovery_info.name.split(".")[0]
+        await self.async_set_unique_id(node)
+        self._abort_if_unique_id_configured()
+        self._node = node
+        self.context["title_placeholders"] = {"name": node}
+        return await self.async_step_discovery_confirm()
+
+    async def async_step_discovery_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask before adding the discovered gateway."""
+        assert self._node is not None
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if self.hass.services.has_service("esphome", send_service_for(self._node)):
+                return await self._async_create(self._node)
+            errors["base"] = "no_action"
+        return self.async_show_form(
+            step_id="discovery_confirm",
+            errors=errors,
+            description_placeholders={"name": self._node},
         )
 
 

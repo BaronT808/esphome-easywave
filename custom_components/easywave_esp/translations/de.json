@@ -1,16 +1,24 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Easywave-Gateway auswählen",
-        "description": "Wähle die ESPHome-Aktion deines Easywave-Gateways. Danach kannst du bei dieser Integration über „Empfänger anlernen“ und „Sender hinzufügen“ Geräte anlegen.",
+        "description": "Wähle das ESPHome-Gerät, auf dem die Easywave-Komponente läuft. Danach legst du bei dieser Integration über „Empfänger anlernen“ und „Sender hinzufügen“ Geräte an.",
         "data": {
-          "send_service": "ESPHome-Aktion des Gateways"
+          "device": "ESPHome-Gerät"
         }
+      },
+      "discovery_confirm": {
+        "title": "Easywave-Gateway gefunden",
+        "description": "Das ESPHome-Gerät „{name}“ wurde gefunden. Als Easywave-Gateway hinzufügen?"
       }
     },
+    "error": {
+      "no_action": "Auf diesem Gerät fehlt die Aktion „easywave_send“. Füge den „actions:“-Block unter „api:“ in die ESPHome-YAML ein, installiere neu und versuche es nochmal."
+    },
     "abort": {
-      "no_gateway": "Kein Easywave-Gateway gefunden. In der ESPHome-YAML des Gateways fehlt der Block „api: actions: easywave_send“ (siehe Anleitung), oder das Gerät ist nicht verbunden.",
+      "no_esphome": "Kein ESPHome-Gerät in Home Assistant gefunden.",
       "already_configured": "Dieses Gateway ist schon eingerichtet."
     }
   },
@@ -77,11 +85,11 @@
   "selector": {
     "mode": {
       "options": {
-        "on_off": "EIN/AUS (Taste A = Ein, b = Aus)",
-        "up_down": "AUF/ZU (A = Auf, b = Zu)",
-        "up_stop_down": "AUF/STOPP/ZU (A = Auf, b = Zu, c = Stopp)",
+        "on_off": "EIN/AUS (Taste A = Ein, B = Aus)",
+        "up_down": "AUF/ZU (A = Auf, B = Zu)",
+        "up_stop_down": "AUF/STOPP/ZU (A = Auf, B = Zu, C = Stopp)",
         "impulse": "IMPULS (1 Taste)",
-        "universal": "UNIVERSAL (4 Tasten A, b, c, D)",
+        "universal": "UNIVERSAL (4 Tasten A, B, C, D)",
         "heating": "HEIZUNG EIN/AUS (wird alle 4 Stunden wiederholt)"
       }
     }
@@ -93,6 +101,9 @@
       },
       "universal": {
         "name": "Taste {button}"
+      },
+      "transmitter": {
+        "name": "Taste {button} senden"
       }
     },
     "event": {
@@ -102,8 +113,8 @@
           "event_type": {
             "state": {
               "press_a": "Taste A",
-              "press_b": "Taste b",
-              "press_c": "Taste c",
+              "press_b": "Taste B",
+              "press_c": "Taste C",
               "press_d": "Taste D"
             }
           }

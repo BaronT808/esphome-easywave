@@ -5,14 +5,21 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.easywave_esp.const import DOMAIN, LEARN_REPEATS
 
 SERVICE = "easywave_gateway_easywave_send"
 
 
-def _mock_gateway(hass: HomeAssistant) -> list[dict]:
+def _mock_gateway(hass: HomeAssistant, action: bool = True) -> list[dict]:
     sent: list[dict] = []
+    MockConfigEntry(domain="esphome", title="Easywave Gateway", data={"device_name": "easywave-gateway"}).add_to_hass(
+        hass
+    )
+    if not action:
+        return sent
 
     async def handler(call: ServiceCall) -> None:
         sent.append(dict(call.data))
@@ -24,7 +31,7 @@ def _mock_gateway(hass: HomeAssistant) -> list[dict]:
 async def _setup_gateway(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert result["type"] is FlowResultType.FORM
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"send_service": SERVICE})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"device": "easywave-gateway"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     return result["result"]
@@ -48,10 +55,37 @@ async def _teach(hass, entry, name, mode, follow=None):
     return result
 
 
-async def test_no_gateway(hass: HomeAssistant) -> None:
+async def test_no_esphome(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "no_gateway"
+    assert result["reason"] == "no_esphome"
+
+
+async def test_device_without_action(hass: HomeAssistant) -> None:
+    _mock_gateway(hass, action=False)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"device": "easywave-gateway"})
+    assert result["type"] is FlowResultType.FORM and result["errors"] == {"base": "no_action"}
+
+
+async def test_zeroconf_discovery(hass: HomeAssistant) -> None:
+    _mock_gateway(hass)
+    info = ZeroconfServiceInfo(
+        ip_address=None,
+        ip_addresses=[],
+        port=6053,
+        hostname="easywave-gateway.local.",
+        type="_esphomelib._tcp.local.",
+        name="easywave-gateway._esphomelib._tcp.local.",
+        properties={},
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=info
+    )
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "discovery_confirm"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {"send_service": SERVICE}
 
 
 async def test_teach_switch_and_control(hass: HomeAssistant) -> None:
@@ -111,7 +145,7 @@ async def test_cover_and_universal(hass: HomeAssistant) -> None:
 
 
 async def test_transmitter_and_follow(hass: HomeAssistant) -> None:
-    _mock_gateway(hass)
+    sent = _mock_gateway(hass)
     entry = await _setup_gateway(hass)
 
     result = await hass.config_entries.subentries.async_init(
@@ -136,6 +170,13 @@ async def test_transmitter_and_follow(hass: HomeAssistant) -> None:
     hass.bus.async_fire("esphome.easywave", {"address": "3e2e50", "button": "A"})
     await hass.async_block_till_done()
     assert hass.states.get("switch.licht").state == "on"
+
+    # the hand transmitter's buttons can be pressed from HA (send with its address)
+    ents = [e.entity_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)]
+    tx_buttons = sorted(e for e in ents if e.startswith("button.handsender_flur"))
+    assert len(tx_buttons) == 4, ents
+    await hass.services.async_call("button", "press", {"entity_id": tx_buttons[1]}, blocking=True)
+    assert sent[-1]["address"] == 0x3E2E50 and sent[-1]["key"] in ("A", "b", "c", "D")
 
 
 async def test_unload(hass: HomeAssistant) -> None:
