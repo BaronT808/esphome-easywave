@@ -54,13 +54,29 @@ easywave:
         data:
           address: !lambda "return address;"
           button: !lambda "return button;"
+  # Optional: button released (for long press / dimming in automations)
+  on_release:
+    - homeassistant.event:
+        event: esphome.easywave_release
+        data:
+          address: !lambda "return address;"
+          button: !lambda "return button;"
 
 # Own channels (virtual transmitters), up to 16. Teach each one to an actuator:
 # press the actuator's program button, then "Channel N learn".
+# Choose one entity type per channel, matching the operating mode of the actuator:
+#   switch                         ON/OFF (2 buttons): A = on, B = off
+#   cover, mode: up_down           UP/DOWN (2 buttons): A = open, B = close
+#   cover, mode: up_stop_down      UP/STOP/DOWN (3 buttons): A = open, B = close, C = stop
+#   button, type: press            IMPULSE (1 button, A) or UNIVERSAL (one entity per button A, B, C, D)
+# Instead of channel: you can give address: of an existing hand transmitter (the entity then sends
+# as that transmitter and follows its buttons).
 switch:
   - platform: easywave
     channel: 1
     name: "Channel 1"
+    # listen: [0x3e2e50]   # optional: hand transmitter(s) that also switch this actuator
+    # repeat_interval: 4h  # optional, heating actuators: send the last state again every 4 h
   - platform: easywave
     channel: 2
     name: "Channel 2"
@@ -70,8 +86,31 @@ switch:
   - platform: easywave
     channel: 4
     name: "Channel 4"
+  - platform: easywave
+    address: 0x3e2e50      # acts as the existing hand transmitter: on = A, off = b
+    name: "Hand transmitter switch"
+    disabled_by_default: true
+
+# An existing hand transmitter as one entity: each button press is an event "A", "B", "C" or "D"
+event:
+  - platform: easywave
+    address: 0x3e2e50
+    release: true          # optional: also an event "released"
+    name: "Hand transmitter"
+
+cover:
+  - platform: easywave
+    channel: 5
+    mode: up_stop_down
+    name: "Channel 5 blind"
+    listen: [0x3e2e50]     # optional: state follows this hand transmitter
 
 button:
+  - platform: easywave
+    type: press
+    channel: 6
+    button: A
+    name: "Channel 6 impulse"
   - platform: easywave
     type: calibrate
     name: "Calibrate"
@@ -103,3 +142,6 @@ text_sensor:
   - platform: easywave
     type: calibration
     name: "Calibration"
+  - platform: easywave
+    type: learn
+    name: "Learn status"

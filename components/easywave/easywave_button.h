@@ -19,6 +19,19 @@ class EasywaveLearnButton : public button::Button, public Parented<EasywaveCompo
   int channel_{1};
 };
 
+// Sends one button press of an own channel: operating modes "impulse" (1 button) and
+// "universal" (buttons A, b, c, D as separate entities).
+class EasywavePressButton : public button::Button, public Parented<EasywaveComponent> {
+ public:
+  void set_channel(int channel) { this->channel_ = channel; }
+  void set_button(char button) { this->button_ = button; }
+
+ protected:
+  void press_action() override { this->parent_->send_channel_button(this->channel_, this->button_); }
+  int channel_{1};
+  char button_{'A'};
+};
+
 class EasywaveCalibrateButton : public button::Button, public Parented<EasywaveComponent> {
  protected:
   void press_action() override { this->parent_->start_calibration(); }
