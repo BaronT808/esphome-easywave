@@ -96,7 +96,7 @@ SEND_SCHEMA = cv.Schema(
 )
 
 
-@automation.register_action("easywave.send", SendAction, SEND_SCHEMA)
+@automation.register_action("easywave.send", SendAction, SEND_SCHEMA, synchronous=True)
 async def send_action_to_code(config, action_id, template_arg, args):
     var = cg.new_Pvariable(action_id, template_arg)
     await cg.register_parented(var, config[CONF_ID])
