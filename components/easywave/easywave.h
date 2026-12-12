@@ -14,7 +14,11 @@
 #ifdef USE_NUMBER
 #include "esphome/components/number/number.h"
 #endif
+#ifdef USE_EASYWAVE_API_ACTION
+#include "esphome/components/api/custom_api_device.h"
+#endif
 
+#include <cctype>
 #include <deque>
 #include <string>
 #include <vector>
@@ -51,7 +55,13 @@ class FrequencyCorrectionNumber : public number::Number, public Parented<Easywav
 };
 #endif
 
-class EasywaveComponent : public Component, public remote_base::RemoteReceiverListener {
+class EasywaveComponent : public Component,
+                          public remote_base::RemoteReceiverListener
+#ifdef USE_EASYWAVE_API_ACTION
+    ,
+                          public api::CustomAPIDevice
+#endif
+{
  public:
   void set_radio(cc1101::CC1101Component *radio) { this->radio_ = radio; }
   void set_tx_pin(int pin) { this->tx_pin_ = pin; }
@@ -89,6 +99,10 @@ class EasywaveComponent : public Component, public remote_base::RemoteReceiverLi
       this->send(address, button);
   }
   void learn_channel(int channel);
+  // Home Assistant action "easywave_send": address (22 bit), key A/B/C/D (any case), repeats (0 = default)
+  void api_send(int32_t address, std::string key, int32_t repeats) {
+    this->send(static_cast<uint32_t>(address), key.empty() ? 'B' : static_cast<char>(toupper(key[0])), repeats);
+  }
   uint32_t channel_address(int channel) const { return easywave::channel_address(this->seed_, channel); }
 
   // Frequency

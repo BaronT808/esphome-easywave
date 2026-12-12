@@ -184,7 +184,12 @@ again every 4 hours, so a lost telegram does not leave the heating in the wrong 
 
 #### Sending any telegram
 
-Send any Easywave telegram from an automation, e.g. to imitate your existing hand transmitter:
+From Home Assistant: the component brings its own action **`esphome.<device>_easywave_send`** (e.g.
+`esphome.easywave_gateway_easywave_send`) with `address` (number, e.g. `4075088` for 0x3e2e50), `key`
+(A, B, C or D) and `repeats` (0 = default). Nothing needs to be added to the YAML. Switch it off with
+`api_action: false` under `easywave:`.
+
+Send any Easywave telegram from an ESPHome automation, e.g. to imitate your existing hand transmitter:
 
 ```yaml
 - easywave.send:
@@ -472,7 +477,12 @@ Neustart des ESP wieder gesendet.
 
 #### Beliebige Telegramme senden
 
-Beliebige Easywave-Telegramme aus einer Automation senden, z. B. um den vorhandenen Handsender
+Aus Home Assistant: Die Komponente bringt eine eigene Aktion **`esphome.<gerät>_easywave_send`** mit (z. B.
+`esphome.easywave_gateway_easywave_send`) mit `address` (Zahl, z. B. `4075088` für 0x3e2e50), `key`
+(A, B, C oder D) und `repeats` (0 = Standard). In der YAML muss dafür nichts ergänzt werden. Abschalten
+mit `api_action: false` unter `easywave:`.
+
+Beliebige Easywave-Telegramme aus einer ESPHome-Automation senden, z. B. um den vorhandenen Handsender
 nachzuahmen:
 
 ```yaml
