@@ -41,6 +41,11 @@ by **whitewhidow** – see section 11.
 > ℹ️ Easywave is one-way: actuators do not report their state. Switches and blinds in Home Assistant show
 > the last command sent from Home Assistant, not what someone did with a hand transmitter.
 
+> 💡 **Optional: Home Assistant integration.** If you prefer clicking over YAML, the companion integration
+> [ha-easywave-esp](https://github.com/BaronT808/ha-easywave-esp) uses this ESP as radio and adds a teach-in
+> assistant in Home Assistant (choose operating mode, press the program button, confirm the LED – done).
+> This component keeps working on its own; use whichever you like.
+
 ### 3. What you need
 
 - An **ESP32-C3** (e.g. ESP32-C3 Super Mini) or a classic **ESP32** board
@@ -288,7 +293,7 @@ event `esphome.easywave_release` when the button is let go (0.4 s after the last
 - Web installer: [ESP Web Tools](https://esphome.github.io/esp-web-tools/) (Apache-2.0).
 - Not affiliated with or endorsed by ELDAT EaS GmbH. "Easywave" is a trademark of its owner.
 
-This project is licensed under the **GNU General Public License v3.0** ([LICENSE](LICENSE)).
+Copyright (C) 2026 BaronT808. This project is licensed under the **GNU General Public License v3.0** ([LICENSE](LICENSE)).
 
 - **You may** use, copy, change and share it, also commercially.
 - **You must** keep the license and copyright notice and publish changed versions under GPL-3.0 as
@@ -332,6 +337,11 @@ von **whitewhidow** erarbeitet – siehe Abschnitt 11.
 
 > ℹ️ Easywave funkt nur in eine Richtung: Aktoren melden ihren Zustand nicht zurück. Schalter und
 > Rollläden in Home Assistant zeigen den letzten Befehl aus Home Assistant, nicht was jemand am Handsender gedrückt hat.
+
+> 💡 **Optional: Home-Assistant-Integration.** Wer lieber klickt statt YAML zu schreiben: Die Begleit-Integration
+> [ha-easywave-esp](https://github.com/BaronT808/ha-easywave-esp) benutzt diesen ESP als Funkmodul und bringt einen
+> Anlern-Assistenten in Home Assistant mit (Betriebsart wählen, Programmiertaste drücken, LED bestätigen – fertig).
+> Diese Komponente funktioniert weiterhin allein; nimm, was dir lieber ist.
 
 ### 3. Was du brauchst
 
@@ -585,7 +595,7 @@ dem letzten Telegramm) – für „lange drücken“ oder Dimmen: Start bei `esp
 - Kein Projekt von ELDAT EaS GmbH und nicht von ELDAT unterstützt. „Easywave“ ist eine Marke ihres
   Inhabers.
 
-Dieses Projekt steht unter der **GNU General Public License v3.0** ([LICENSE](LICENSE)).
+Copyright (C) 2026 BaronT808. Dieses Projekt steht unter der **GNU General Public License v3.0** ([LICENSE](LICENSE)).
 
 - **Du darfst** es nutzen, kopieren, ändern und weitergeben, auch kommerziell.
 - **Du musst** Lizenz und Copyright-Hinweis behalten und geänderte Versionen ebenfalls unter GPL-3.0
