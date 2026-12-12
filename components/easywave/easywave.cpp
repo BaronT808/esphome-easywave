@@ -68,6 +68,9 @@ void EasywaveComponent::send(uint32_t address, char button, int repeats) {
   }
   ESP_LOGI(TAG, "Send address %06x, button %c", (unsigned) address, button);
   this->jobs_.push_back({bits, repeats > 0 ? repeats : this->repeats_, 0});
+  // We do not hear our own telegrams: tell entities that follow this address (listen:) directly
+  for (auto *l : this->state_listeners_)
+    if (l->listens_to(address & 0x3FFFFF)) l->on_transmitter_press(button);
 }
 
 void EasywaveComponent::learn_channel(int channel) {

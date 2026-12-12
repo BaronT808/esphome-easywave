@@ -156,7 +156,8 @@ taught actuators keep working.
 
 Easywave actuators do not report back. If the same actuator is also switched by a hand transmitter,
 list that transmitter under `listen:`. The switch or blind in Home Assistant then follows its buttons
-(A = on / open, b = off / close, c = stop):
+(A = on / open, b = off / close, c = stop). This also works when the ESP itself sends with that
+address via `easywave.send`:
 
 ```yaml
 switch:
@@ -418,7 +419,8 @@ angelernte Aktoren funktionieren also weiter.
 
 Easywave-Aktoren melden nichts zurück. Wird derselbe Aktor auch mit einem Handsender geschaltet, trag
 diesen Sender unter `listen:` ein. Schalter oder Rollladen in Home Assistant folgen dann seinen Tasten
-(A = Ein / Auf, b = Aus / Zu, c = Stopp):
+(A = Ein / Auf, b = Aus / Zu, c = Stopp). Das gilt auch, wenn der ESP selbst mit dieser Adresse über
+`easywave.send` sendet:
 
 ```yaml
 switch:
