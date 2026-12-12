@@ -96,15 +96,21 @@ easywave:
         data:
           address: !lambda "return address;"
           button: !lambda "return button;"
+  on_release:                # optional: button released, same variables
+    - homeassistant.event:
+        event: esphome.easywave_release
+        data:
+          address: !lambda "return address;"
+          button: !lambda "return button;"
 ```
 
 | Platform | Entities |
 |---|---|
-| `switch` | `channel: 1..16` – ON/OFF: A = on, b = off |
-| `cover` | `channel:`, `mode: up_down` (A = open, b = close) or `mode: up_stop_down` (plus c = stop) |
+| `switch` | `channel: 1..16` – ON/OFF: A = on, b = off. Optional `listen:` (see below), `repeat_interval:` (heating, see below) |
+| `cover` | `channel:`, `mode: up_down` (A = open, b = close) or `mode: up_stop_down` (plus c = stop). Optional `listen:` |
 | `button` | `type: press` with `channel:` and `button:` (A, b, c, D; default A) – one button press, for IMPULSE or UNIVERSAL mode; `type: learn` with `channel:` – teach a channel; `type: calibrate` – start calibration |
 | `number` | frequency correction in kHz (stored on the device) |
-| `text_sensor` | `type: last_received` – last button press; `type: calibration` – calibration result |
+| `text_sensor` | `type: last_received` – last button press; `type: calibration` – calibration result; `type: learn` – guides you through teaching |
 
 #### Which entity for which actuator?
 
@@ -119,6 +125,7 @@ integration:
 | UP / DOWN (2 buttons) | `cover`, `mode: up_down` | A = open, b = close |
 | UP / STOP / DOWN (3 buttons) | `cover`, `mode: up_stop_down` | A = open, b = close, c = stop |
 | UNIVERSAL (4 buttons) | four `button`s, `type: press`, `button: A` / `b` / `c` / `D` | one each |
+| ON / OFF heating | `switch` with `repeat_interval: 4h` | A = on, b = off, repeated |
 
 ```yaml
 cover:
@@ -139,6 +146,26 @@ Use each channel for only one entity type (except UNIVERSAL, which needs several
 channel). The firmware from the web installer has 16 switches; after "Take control" in the ESPHome
 Device Builder you can change single channels to `cover` or `button`. The addresses stay the same, so
 taught actuators keep working.
+
+#### Keeping the state right when a hand transmitter is used
+
+Easywave actuators do not report back. If the same actuator is also switched by a hand transmitter,
+list that transmitter under `listen:`. The switch or blind in Home Assistant then follows its buttons
+(A = on / open, b = off / close, c = stop):
+
+```yaml
+switch:
+  - platform: easywave
+    channel: 1
+    name: "Terrace light"
+    listen: [0x3e2e50]   # address as shown in "Last received"
+```
+
+#### Heating actuators
+
+For heating (Eldat operating mode ON/OFF heating) add `repeat_interval: 4h`: the last state is sent
+again every 4 hours, so a lost telegram does not leave the heating in the wrong state. Together with
+`restore_mode: RESTORE_DEFAULT_OFF` the state is also sent again after a restart of the ESP.
 
 #### Sending any telegram
 
@@ -173,7 +200,8 @@ program mode, Home Assistant sends button A once.
 1. Decide on the operating mode (table in section 6) and give the channel the matching entity type.
 2. Put the actuator into program mode **for this operating mode** – see its manual. On an Eldat RCJ01
    (ON/OFF): press the program button briefly (< 1.6 s), the LED blinks.
-3. In Home Assistant press **Channel 1 learn**. The ESP sends button A for about 3 seconds.
+3. In Home Assistant press **Channel 1 learn**. The ESP sends button A for about 3 seconds. The sensor
+   **Learn status** shows what is happening and what to check next.
 4. **Check:** did the actuator's LED light steadily for about 4 seconds (or did the actuator confirm
    in another way, see its manual)? Then the channel is stored. If not: back to step 2, move the ESP
    closer or calibrate again.
@@ -199,7 +227,9 @@ button: A
 ```
 
 The address of a transmitter is shown in **Last received** as soon as you press one of its buttons.
-Each press is reported once, also when the button is held.
+Each press is reported once, also when the button is held. With `on_release` (section 6) you also get
+event `esphome.easywave_release` when the button is let go (0.4 s after the last telegram) – for
+"long press" or dimming automations: start on `esphome.easywave`, stop on `esphome.easywave_release`.
 
 ### 10. Troubleshooting
 
@@ -323,15 +353,21 @@ easywave:
         data:
           address: !lambda "return address;"
           button: !lambda "return button;"
+  on_release:                # optional: button released, same variables
+    - homeassistant.event:
+        event: esphome.easywave_release
+        data:
+          address: !lambda "return address;"
+          button: !lambda "return button;"
 ```
 
 | Plattform | Entitäten |
 |---|---|
-| `switch` | `channel: 1..16` – EIN/AUS: A = Ein, b = Aus |
-| `cover` | `channel:`, `mode: up_down` (A = Auf, b = Zu) oder `mode: up_stop_down` (zusätzlich c = Stopp) |
+| `switch` | `channel: 1..16` – EIN/AUS: A = Ein, b = Aus. Optional `listen:` (siehe unten), `repeat_interval:` (Heizung, siehe unten) |
+| `cover` | `channel:`, `mode: up_down` (A = Auf, b = Zu) oder `mode: up_stop_down` (zusätzlich c = Stopp). Optional `listen:` |
 | `button` | `type: press` mit `channel:` und `button:` (A, b, c, D; Standard A) – ein Tastendruck, für Betriebsart IMPULS oder UNIVERSAL; `type: learn` mit `channel:` – Kanal anlernen; `type: calibrate` – Kalibrierung starten |
 | `number` | Frequenzkorrektur in kHz (wird im Gerät gespeichert) |
-| `text_sensor` | `type: last_received` – letzter Tastendruck; `type: calibration` – Ergebnis der Kalibrierung |
+| `text_sensor` | `type: last_received` – letzter Tastendruck; `type: calibration` – Ergebnis der Kalibrierung; `type: learn` – führt durchs Anlernen |
 
 #### Welche Entität für welchen Aktor?
 
@@ -346,6 +382,7 @@ Home-Assistant-Integration:
 | AUF / ZU (2 Tasten) | `cover`, `mode: up_down` | A = Auf, b = Zu |
 | AUF / STOPP / ZU (3 Tasten) | `cover`, `mode: up_stop_down` | A = Auf, b = Zu, c = Stopp |
 | UNIVERSAL (4 Tasten) | vier `button`, `type: press`, `button: A` / `b` / `c` / `D` | je eine |
+| EIN / AUS Heizung | `switch` mit `repeat_interval: 4h` | A = Ein, b = Aus, wiederholt |
 
 ```yaml
 cover:
@@ -366,6 +403,27 @@ Nutze jeden Kanal nur für einen Entitätstyp (außer UNIVERSAL, das braucht meh
 Kanal). Die Firmware aus dem Web-Installer hat 16 Schalter; nach „Take control“ im ESPHome Device
 Builder kannst du einzelne Kanäle auf `cover` oder `button` umstellen. Die Adressen bleiben gleich,
 angelernte Aktoren funktionieren also weiter.
+
+#### Zustand richtig halten, wenn auch ein Handsender schaltet
+
+Easywave-Aktoren melden nichts zurück. Wird derselbe Aktor auch mit einem Handsender geschaltet, trag
+diesen Sender unter `listen:` ein. Schalter oder Rollladen in Home Assistant folgen dann seinen Tasten
+(A = Ein / Auf, b = Aus / Zu, c = Stopp):
+
+```yaml
+switch:
+  - platform: easywave
+    channel: 1
+    name: "Terrassenlicht"
+    listen: [0x3e2e50]   # Adresse wie in „Last received“ angezeigt
+```
+
+#### Heizungsaktoren
+
+Für Heizungen (Eldat-Betriebsart EIN/AUS Heizung) `repeat_interval: 4h` ergänzen: Der letzte Zustand
+wird alle 4 Stunden erneut gesendet, damit ein verlorenes Telegramm die Heizung nicht im falschen
+Zustand lässt. Zusammen mit `restore_mode: RESTORE_DEFAULT_OFF` wird der Zustand auch nach einem
+Neustart des ESP wieder gesendet.
 
 #### Beliebige Telegramme senden
 
@@ -401,7 +459,8 @@ Programmiermodus, Home Assistant sendet einmal Taste A.
 1. Betriebsart festlegen (Tabelle in Abschnitt 6) und dem Kanal den passenden Entitätstyp geben.
 2. Aktor in den Programmiermodus **für diese Betriebsart** bringen – siehe seine Bedienungsanleitung.
    Beim Eldat RCJ01 (EIN/AUS): Programmiertaste kurz drücken (< 1,6 s), die LED blinkt.
-3. In Home Assistant **Channel 1 learn** drücken. Der ESP sendet etwa 3 Sekunden lang Taste A.
+3. In Home Assistant **Channel 1 learn** drücken. Der ESP sendet etwa 3 Sekunden lang Taste A. Der
+   Sensor **Learn status** zeigt, was gerade passiert und was du als Nächstes prüfen sollst.
 4. **Prüfen:** Hat die LED am Aktor etwa 4 Sekunden durchgehend geleuchtet (oder hat der Aktor das
    Anlernen anders quittiert, siehe Anleitung)? Dann ist der Kanal gespeichert. Wenn nicht: zurück zu
    Schritt 2, den ESP näher heranbringen oder neu kalibrieren.
@@ -427,7 +486,10 @@ button: A
 ```
 
 Die Adresse eines Senders zeigt **Last received**, sobald du eine seiner Tasten drückst. Jeder
-Tastendruck wird einmal gemeldet, auch wenn die Taste gehalten wird.
+Tastendruck wird einmal gemeldet, auch wenn die Taste gehalten wird. Mit `on_release` (Abschnitt 6)
+kommt zusätzlich das Ereignis `esphome.easywave_release`, sobald die Taste losgelassen wird (0,4 s nach
+dem letzten Telegramm) – für „lange drücken“ oder Dimmen: Start bei `esphome.easywave`, Stopp bei
+`esphome.easywave_release`.
 
 ### 10. Fehlersuche
 

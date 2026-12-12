@@ -3,11 +3,23 @@ from esphome.components import cover
 import esphome.config_validation as cv
 from esphome.const import CONF_MODE
 
-from . import CHANNEL_SCHEMA, CONF_CHANNEL, CONF_EASYWAVE_ID, EasywaveComponent, easywave_ns
+from . import (
+    CHANNEL_SCHEMA,
+    CONF_CHANNEL,
+    CONF_EASYWAVE_ID,
+    CONF_LISTEN,
+    LISTEN_SCHEMA,
+    EasywaveComponent,
+    StateListener,
+    easywave_ns,
+    register_listener,
+)
 
 DEPENDENCIES = ["easywave"]
 
-EasywaveCover = easywave_ns.class_("EasywaveCover", cover.Cover, cg.Parented.template(EasywaveComponent))
+EasywaveCover = easywave_ns.class_(
+    "EasywaveCover", cover.Cover, cg.Parented.template(EasywaveComponent), StateListener
+)
 
 # Operating modes of Eldat receivers (as in Eldat's own Home Assistant integration):
 #   up_down       AUF/ZU, 2 buttons:        A = open, b = close
@@ -19,6 +31,8 @@ CONFIG_SCHEMA = cover.cover_schema(EasywaveCover, device_class="shutter").extend
         cv.GenerateID(CONF_EASYWAVE_ID): cv.use_id(EasywaveComponent),
         cv.Required(CONF_CHANNEL): CHANNEL_SCHEMA,
         cv.Optional(CONF_MODE, default="up_down"): cv.one_of(*MODES, lower=True),
+        # Hand transmitters that also move this blind: state in HA follows their buttons
+        cv.Optional(CONF_LISTEN): LISTEN_SCHEMA,
     }
 )
 
@@ -28,3 +42,4 @@ async def to_code(config):
     await cg.register_parented(var, config[CONF_EASYWAVE_ID])
     cg.add(var.set_channel(config[CONF_CHANNEL]))
     cg.add(var.set_has_stop(MODES[config[CONF_MODE]]))
+    await register_listener(var, config)

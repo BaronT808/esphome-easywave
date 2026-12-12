@@ -143,6 +143,23 @@ int main(int argc, char **argv) {
     CHECK(ok >= lines * 95 / 100, "too few real recordings decoded");
   }
 
+  // Press / release
+  {
+    PressTracker t;
+    std::string rel;
+    std::string a = encode(addr, 'A'), b = encode(addr, 'b');
+    CHECK(t.frame(a, 1000, &rel) && rel.empty(), "first telegram = new press");
+    CHECK(!t.frame(a, 1040, &rel) && rel.empty(), "repeat while held = no new press");
+    CHECK(!t.poll(1300, &rel), "no release while held");
+    CHECK(t.poll(1440, &rel) && rel == a, "release after gap");
+    CHECK(!t.poll(1500, &rel), "release only once");
+    CHECK(t.frame(a, 1600, &rel) && rel.empty(), "press again after release");
+    CHECK(t.frame(b, 1640, &rel) && rel == a, "other button releases the first");
+    CHECK(t.poll(2100, &rel) && rel == b, "second button released");
+    CHECK(bits_address(b) == addr && bits_button(b) == 'b', "bits_address / bits_button");
+  }
+
+
   printf(failures ? "\n%d Fehler / failures\n" : "\nAlle Tests bestanden / all tests passed\n", failures);
   return failures ? 1 : 0;
 }

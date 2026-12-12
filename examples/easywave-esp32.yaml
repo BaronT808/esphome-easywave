@@ -54,6 +54,13 @@ easywave:
         data:
           address: !lambda "return address;"
           button: !lambda "return button;"
+  # Optional: button released (for long press / dimming in automations)
+  on_release:
+    - homeassistant.event:
+        event: esphome.easywave_release
+        data:
+          address: !lambda "return address;"
+          button: !lambda "return button;"
 
 # Own channels (virtual transmitters), up to 16. Teach each one to an actuator:
 # press the actuator's program button, then "Channel N learn".
@@ -66,6 +73,8 @@ switch:
   - platform: easywave
     channel: 1
     name: "Channel 1"
+    # listen: [0x3e2e50]   # optional: hand transmitter(s) that also switch this actuator
+    # repeat_interval: 4h  # optional, heating actuators: send the last state again every 4 h
   - platform: easywave
     channel: 2
     name: "Channel 2"
@@ -81,6 +90,7 @@ cover:
     channel: 5
     mode: up_stop_down
     name: "Channel 5 blind"
+    listen: [0x3e2e50]     # optional: state follows this hand transmitter
 
 button:
   - platform: easywave
@@ -119,3 +129,6 @@ text_sensor:
   - platform: easywave
     type: calibration
     name: "Calibration"
+  - platform: easywave
+    type: learn
+    name: "Learn status"

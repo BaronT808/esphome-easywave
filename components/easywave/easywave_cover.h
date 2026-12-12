@@ -13,7 +13,7 @@ namespace easywave {
 // One of our own virtual transmitters, used for a blind/shutter actuator.
 // A = open, b = close, c = stop (only in mode up_stop_down). Easywave actuators do not report
 // back, so the state shown is the last command sent; open and close always stay available.
-class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent> {
+class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent>, public StateListener {
  public:
   void set_channel(int channel) { this->channel_ = channel; }
   void set_has_stop(bool has_stop) { this->has_stop_ = has_stop; }
@@ -26,6 +26,19 @@ class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent> {
     traits.set_supports_tilt(false);
     traits.set_supports_toggle(false);
     return traits;
+  }
+
+  // A hand transmitter listed under "listen:" was pressed
+  void on_transmitter_press(char button) override {
+    if (button == 'A') {
+      this->position = cover::COVER_OPEN;
+    } else if (button == 'b') {
+      this->position = cover::COVER_CLOSED;
+    } else if (button != 'c') {
+      return;
+    }
+    this->current_operation = cover::COVER_OPERATION_IDLE;
+    this->publish_state();
   }
 
  protected:

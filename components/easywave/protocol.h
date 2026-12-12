@@ -21,16 +21,8 @@ struct Frame {
   std::string bits;        // 32 characters '0'/'1'
   bool checksum_known;     // false: address uses bits whose checksum contribution is unknown
   bool checksum_ok;
-  uint32_t address() const {
-    uint32_t a = 0;
-    for (int i = 0; i < 22; i++) a = (a << 1) | (bits[i] == '1');
-    return a;
-  }
-  // A = 10, b = 00, c = 11, D = 01 (as printed on Eldat transmitters)
-  char button() const {
-    if (bits[22] == '1') return bits[23] == '1' ? 'c' : 'A';
-    return bits[23] == '1' ? 'D' : 'b';
-  }
+  uint32_t address() const;
+  char button() const;
 };
 
 // Checksum: 7 bits (positions 24..30) are linear in the 24 data bits. Reference frame and
@@ -188,6 +180,47 @@ inline bool asymmetry(const std::vector<int32_t> &x, float *result) {
   *result = sh / nh - sl / nl;
   return true;
 }
+
+// Press / release detection. A held transmitter button repeats its telegram every ~40 ms; a gap of
+// more than RELEASE_MS (or another telegram) means the button was released.
+struct PressTracker {
+  static const uint32_t RELEASE_MS = 400;
+  std::string bits;  // telegram of the button currently pressed, "" = none
+  uint32_t last_ms{0};
+
+  // Feed one valid telegram. Returns true if it is a new press (false = same button still held).
+  // If another button was still pressed, its telegram is returned in *released.
+  bool frame(const std::string &b, uint32_t now, std::string *released) {
+    released->clear();
+    bool held = !this->bits.empty() && b == this->bits && now - this->last_ms < RELEASE_MS;
+    if (!held && !this->bits.empty()) *released = this->bits;
+    this->bits = b;
+    this->last_ms = now;
+    return !held;
+  }
+  // Call regularly. Returns true (and the released telegram) once the button is no longer held.
+  bool poll(uint32_t now, std::string *released) {
+    if (this->bits.empty() || now - this->last_ms < RELEASE_MS) return false;
+    *released = this->bits;
+    this->bits.clear();
+    return true;
+  }
+};
+
+// Bits of a telegram -> address and button, without checks (for telegrams that were already decoded).
+inline uint32_t bits_address(const std::string &b) {
+  uint32_t a = 0;
+  for (int i = 0; i < 22; i++) a = (a << 1) | (b[i] == '1');
+  return a;
+}
+inline char bits_button(const std::string &b) {
+  if (b[22] == '1') return b[23] == '1' ? 'c' : 'A';
+  return b[23] == '1' ? 'D' : 'b';
+}
+
+inline uint32_t Frame::address() const { return bits_address(bits); }
+// A = 10, b = 00, c = 11, D = 01 (as printed on Eldat transmitters)
+inline char Frame::button() const { return bits_button(bits); }
 
 // Straight line through (frequency offset kHz, asymmetry µs); result = offset where asymmetry is 0.
 struct CalibrationFit {
