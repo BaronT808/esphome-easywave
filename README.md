@@ -111,9 +111,10 @@ easywave:
 
 | Platform | Entities |
 |---|---|
-| `switch` | `channel: 1..16` – ON/OFF: A = on, b = off. Optional `listen:` (see below), `repeat_interval:` (heating, see below) |
-| `cover` | `channel:`, `mode: up_down` (A = open, b = close) or `mode: up_stop_down` (plus c = stop). Optional `listen:` |
+| `switch` | `channel: 1..16` or `address:` of an existing transmitter – ON/OFF: A = on, b = off. Optional `listen:` (see below), `repeat_interval:` (heating, see below) |
+| `cover` | `channel:` or `address:`, `mode: up_down` (A = open, b = close) or `mode: up_stop_down` (plus c = stop). Optional `listen:` |
 | `button` | `type: press` with `channel:` and `button:` (A, b, c, D; default A) – one button press, for IMPULSE or UNIVERSAL mode; `type: learn` with `channel:` – teach a channel; `type: calibrate` – start calibration |
+| `event` | `address:` of a transmitter – one entity per transmitter, event types A, b, c, D; `release: true` adds "released" |
 | `number` | frequency correction in kHz (stored on the device) |
 | `text_sensor` | `type: last_received` – last button press; `type: calibration` – calibration result; `type: learn` – guides you through teaching |
 
@@ -165,6 +166,19 @@ switch:
     channel: 1
     name: "Terrace light"
     listen: [0x3e2e50]   # address as shown in "Last received"
+```
+
+#### Acting as an existing hand transmitter
+
+Instead of `channel:` a switch or blind can take the `address:` of a transmitter that is already taught
+to the actuator. Then nothing needs to be taught: the ESP sends as that transmitter, and the entity
+follows the real transmitter's buttons automatically.
+
+```yaml
+switch:
+  - platform: easywave
+    address: 0x3e2e50
+    name: "Terrace light"
 ```
 
 #### Heating actuators
@@ -231,6 +245,21 @@ Trigger type **Event**, event type `esphome.easywave`, event data e.g.:
 address: 3e2e50
 button: A
 ```
+
+**Easier: one entity per transmitter.** An `event` entity shows the last button pressed and offers the
+buttons as a list in the automation editor (trigger **Entity** → **Event**, event type A, b, c or D):
+
+```yaml
+event:
+  - platform: easywave
+    address: 0x3e2e50
+    release: true      # optional: event type "released" when the button is let go
+    name: "Hand transmitter hallway"
+```
+
+Every Easywave transmitter works: each channel of a transmitter has one address with up to four
+buttons (A, b, c, D). A transmitter with several channels has several addresses – add one `event` per
+address. Events come only from real button presses, not from what the ESP sends itself.
 
 The address of a transmitter is shown in **Last received** as soon as you press one of its buttons.
 Each press is reported once, also when the button is held. With `on_release` (section 6) you also get
@@ -374,9 +403,10 @@ easywave:
 
 | Plattform | Entitäten |
 |---|---|
-| `switch` | `channel: 1..16` – EIN/AUS: A = Ein, b = Aus. Optional `listen:` (siehe unten), `repeat_interval:` (Heizung, siehe unten) |
-| `cover` | `channel:`, `mode: up_down` (A = Auf, b = Zu) oder `mode: up_stop_down` (zusätzlich c = Stopp). Optional `listen:` |
+| `switch` | `channel: 1..16` oder `address:` eines vorhandenen Senders – EIN/AUS: A = Ein, b = Aus. Optional `listen:` (siehe unten), `repeat_interval:` (Heizung, siehe unten) |
+| `cover` | `channel:` oder `address:`, `mode: up_down` (A = Auf, b = Zu) oder `mode: up_stop_down` (zusätzlich c = Stopp). Optional `listen:` |
 | `button` | `type: press` mit `channel:` und `button:` (A, b, c, D; Standard A) – ein Tastendruck, für Betriebsart IMPULS oder UNIVERSAL; `type: learn` mit `channel:` – Kanal anlernen; `type: calibrate` – Kalibrierung starten |
+| `event` | `address:` eines Senders – eine Entität pro Sender, Ereignistypen A, b, c, D; `release: true` ergänzt „released“ |
 | `number` | Frequenzkorrektur in kHz (wird im Gerät gespeichert) |
 | `text_sensor` | `type: last_received` – letzter Tastendruck; `type: calibration` – Ergebnis der Kalibrierung; `type: learn` – führt durchs Anlernen |
 
@@ -428,6 +458,19 @@ switch:
     channel: 1
     name: "Terrassenlicht"
     listen: [0x3e2e50]   # Adresse wie in „Last received“ angezeigt
+```
+
+#### Einen vorhandenen Handsender nachahmen
+
+Statt `channel:` kann ein Schalter oder Rollladen die `address:` eines Senders bekommen, der schon am
+Aktor angelernt ist. Dann muss nichts angelernt werden: Der ESP sendet als dieser Sender, und die
+Entität folgt automatisch den Tasten des echten Senders.
+
+```yaml
+switch:
+  - platform: easywave
+    address: 0x3e2e50
+    name: "Terrassenlicht"
 ```
 
 #### Heizungsaktoren
@@ -496,6 +539,22 @@ Auslöser **Ereignis**, Ereignistyp `esphome.easywave`, Ereignisdaten z. B.:
 address: 3e2e50
 button: A
 ```
+
+**Einfacher: eine Entität pro Sender.** Eine `event`-Entität zeigt die zuletzt gedrückte Taste und bietet
+die Tasten im Automations-Editor als Liste an (Auslöser **Entität** → **Ereignis**, Ereignistyp A, b, c
+oder D):
+
+```yaml
+event:
+  - platform: easywave
+    address: 0x3e2e50
+    release: true      # optional: Ereignistyp „released“ beim Loslassen
+    name: "Handsender Flur"
+```
+
+Das funktioniert mit jedem Easywave-Sender: Jeder Kanal eines Senders hat eine Adresse mit bis zu vier
+Tasten (A, b, c, D). Ein Sender mit mehreren Kanälen hat mehrere Adressen – dann je Adresse ein `event`.
+Ereignisse kommen nur von echten Tastendrücken, nicht von dem, was der ESP selbst sendet.
 
 Die Adresse eines Senders zeigt **Last received**, sobald du eine seiner Tasten drückst. Jeder
 Tastendruck wird einmal gemeldet, auch wenn die Taste gehalten wird. Mit `on_release` (Abschnitt 6)
