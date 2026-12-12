@@ -46,16 +46,16 @@ inline int checksum(const std::string &data24) {
 
 inline bool control_bit(const std::string &b) { return (b[23] == '0') != (b[21] == '1'); }
 
-// Build a complete 32-bit telegram. button: 'A', 'b', 'c' or 'D'. Returns "" if the
+// Build a complete 32-bit telegram. button: 'A', 'B', 'C' or 'D'. Returns "" if the
 // checksum is unknown for this address.
 inline std::string encode(uint32_t address, char button) {
   std::string b;
   for (int i = 21; i >= 0; i--) b += ((address >> i) & 1) ? '1' : '0';
   switch (button) {
-    case 'A': b += "10"; break;
-    case 'c': b += "11"; break;
-    case 'D': b += "01"; break;
-    default: b += "00"; break;
+    case 'A': case 'a': b += "10"; break;
+    case 'C': case 'c': b += "11"; break;
+    case 'D': case 'd': b += "01"; break;
+    default: b += "00"; break;  // B
   }
   int v = checksum(b);
   if (v < 0) return "";
@@ -214,12 +214,12 @@ inline uint32_t bits_address(const std::string &b) {
   return a;
 }
 inline char bits_button(const std::string &b) {
-  if (b[22] == '1') return b[23] == '1' ? 'c' : 'A';
-  return b[23] == '1' ? 'D' : 'b';
+  if (b[22] == '1') return b[23] == '1' ? 'C' : 'A';
+  return b[23] == '1' ? 'D' : 'B';
 }
 
 inline uint32_t Frame::address() const { return bits_address(bits); }
-// A = 10, b = 00, c = 11, D = 01 (as printed on Eldat transmitters)
+// A = 10, B = 00, C = 11, D = 01
 inline char Frame::button() const { return bits_button(bits); }
 
 // Straight line through (frequency offset kHz, asymmetry µs); result = offset where asymmetry is 0.

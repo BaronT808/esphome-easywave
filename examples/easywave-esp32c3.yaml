@@ -66,10 +66,10 @@ easywave:
 # Own channels (virtual transmitters), up to 16. Teach each one to an actuator:
 # press the actuator's program button, then "Channel N learn".
 # Choose one entity type per channel, matching the operating mode of the actuator:
-#   switch                         ON/OFF (2 buttons): A = on, b = off
-#   cover, mode: up_down           UP/DOWN (2 buttons): A = open, b = close
-#   cover, mode: up_stop_down      UP/STOP/DOWN (3 buttons): A = open, b = close, c = stop
-#   button, type: press            IMPULSE (1 button, A) or UNIVERSAL (one entity per button A, b, c, D)
+#   switch                         ON/OFF (2 buttons): A = on, B = off
+#   cover, mode: up_down           UP/DOWN (2 buttons): A = open, B = close
+#   cover, mode: up_stop_down      UP/STOP/DOWN (3 buttons): A = open, B = close, C = stop
+#   button, type: press            IMPULSE (1 button, A) or UNIVERSAL (one entity per button A, B, C, D)
 # Instead of channel: you can give address: of an existing hand transmitter (the entity then sends
 # as that transmitter and follows its buttons).
 switch:
@@ -92,7 +92,7 @@ switch:
     name: "Hand transmitter switch"
     disabled_by_default: true
 
-# An existing hand transmitter as one entity: each button press is an event "A", "b", "c" or "D"
+# An existing hand transmitter as one entity: each button press is an event "A", "B", "C" or "D"
 event:
   - platform: easywave
     address: 0x3e2e50

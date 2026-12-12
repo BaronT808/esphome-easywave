@@ -95,7 +95,7 @@ easywave:
   tx_pin: GPIO3              # CC1101 GDO0
   frequency_correction: 0    # start value in kHz before the first calibration
   repeats: 10                # telegrams per command
-  on_receive:                # optional: variables address (e.g. "3e2e50") and button ("A", "b", "c", "D")
+  on_receive:                # optional: variables address (e.g. "3e2e50") and button ("A", "B", "C", "D")
     - homeassistant.event:
         event: esphome.easywave
         data:
@@ -111,10 +111,10 @@ easywave:
 
 | Platform | Entities |
 |---|---|
-| `switch` | `channel: 1..16` or `address:` of an existing transmitter – ON/OFF: A = on, b = off. Optional `listen:` (see below), `repeat_interval:` (heating, see below) |
-| `cover` | `channel:` or `address:`, `mode: up_down` (A = open, b = close) or `mode: up_stop_down` (plus c = stop). Optional `listen:` |
-| `button` | `type: press` with `channel:` and `button:` (A, b, c, D; default A) – one button press, for IMPULSE or UNIVERSAL mode; `type: learn` with `channel:` – teach a channel; `type: calibrate` – start calibration |
-| `event` | `address:` of a transmitter – one entity per transmitter, event types A, b, c, D; `release: true` adds "released" |
+| `switch` | `channel: 1..16` or `address:` of an existing transmitter – ON/OFF: A = on, B = off. Optional `listen:` (see below), `repeat_interval:` (heating, see below) |
+| `cover` | `channel:` or `address:`, `mode: up_down` (A = open, B = close) or `mode: up_stop_down` (plus C = stop). Optional `listen:` |
+| `button` | `type: press` with `channel:` and `button:` (A, B, C, D; default A) – one button press, for IMPULSE or UNIVERSAL mode; `type: learn` with `channel:` – teach a channel; `type: calibrate` – start calibration |
+| `event` | `address:` of a transmitter – one entity per transmitter, event types A, B, C, D; `release: true` adds "released" |
 | `number` | frequency correction in kHz (stored on the device) |
 | `text_sensor` | `type: last_received` – last button press; `type: calibration` – calibration result; `type: learn` – guides you through teaching |
 
@@ -127,11 +127,11 @@ integration:
 | Operating mode of the actuator | Entity in this component | Buttons sent |
 |---|---|---|
 | IMPULSE (1 button) | `button`, `type: press` | A |
-| ON / OFF (2 buttons) | `switch` | A = on, b = off |
-| UP / DOWN (2 buttons) | `cover`, `mode: up_down` | A = open, b = close |
-| UP / STOP / DOWN (3 buttons) | `cover`, `mode: up_stop_down` | A = open, b = close, c = stop |
-| UNIVERSAL (4 buttons) | four `button`s, `type: press`, `button: A` / `b` / `c` / `D` | one each |
-| ON / OFF heating | `switch` with `repeat_interval: 4h` | A = on, b = off, repeated |
+| ON / OFF (2 buttons) | `switch` | A = on, B = off |
+| UP / DOWN (2 buttons) | `cover`, `mode: up_down` | A = open, B = close |
+| UP / STOP / DOWN (3 buttons) | `cover`, `mode: up_stop_down` | A = open, B = close, C = stop |
+| UNIVERSAL (4 buttons) | four `button`s, `type: press`, `button: A` / `B` / `C` / `D` | one each |
+| ON / OFF heating | `switch` with `repeat_interval: 4h` | A = on, B = off, repeated |
 
 ```yaml
 cover:
@@ -157,7 +157,7 @@ taught actuators keep working.
 
 Easywave actuators do not report back. If the same actuator is also switched by a hand transmitter,
 list that transmitter under `listen:`. The switch or blind in Home Assistant then follows its buttons
-(A = on / open, b = off / close, c = stop). This also works when the ESP itself sends with that
+(A = on / open, B = off / close, C = stop). This also works when the ESP itself sends with that
 address via `easywave.send`:
 
 ```yaml
@@ -194,7 +194,7 @@ Send any Easywave telegram from an automation, e.g. to imitate your existing han
 ```yaml
 - easywave.send:
     address: 0x3e2e50
-    button: A        # A = on, b = off (buttons as printed on Eldat transmitters)
+    button: A        # A = on, B = off
 ```
 
 The `cc1101:` settings in the examples (2-FSK, 4.76 kHz deviation, 135 kHz bandwidth) must stay as
@@ -247,7 +247,7 @@ button: A
 ```
 
 **Easier: one entity per transmitter.** An `event` entity shows the last button pressed and offers the
-buttons as a list in the automation editor (trigger **Entity** → **Event**, event type A, b, c or D):
+buttons as a list in the automation editor (trigger **Entity** → **Event**, event type A, B, C or D):
 
 ```yaml
 event:
@@ -258,7 +258,7 @@ event:
 ```
 
 Every Easywave transmitter works: each channel of a transmitter has one address with up to four
-buttons (A, b, c, D). A transmitter with several channels has several addresses – add one `event` per
+buttons (A, B, C, D). A transmitter with several channels has several addresses – add one `event` per
 address. Events come only from real button presses, not from what the ESP sends itself.
 
 The address of a transmitter is shown in **Last received** as soon as you press one of its buttons.
@@ -387,7 +387,7 @@ easywave:
   tx_pin: GPIO3              # CC1101 GDO0
   frequency_correction: 0    # Startwert in kHz vor der ersten Kalibrierung
   repeats: 10                # Telegramme pro Befehl
-  on_receive:                # optional: Variablen address (z. B. "3e2e50") und button ("A", "b", "c", "D")
+  on_receive:                # optional: Variablen address (z. B. "3e2e50") und button ("A", "B", "C", "D")
     - homeassistant.event:
         event: esphome.easywave
         data:
@@ -403,10 +403,10 @@ easywave:
 
 | Plattform | Entitäten |
 |---|---|
-| `switch` | `channel: 1..16` oder `address:` eines vorhandenen Senders – EIN/AUS: A = Ein, b = Aus. Optional `listen:` (siehe unten), `repeat_interval:` (Heizung, siehe unten) |
-| `cover` | `channel:` oder `address:`, `mode: up_down` (A = Auf, b = Zu) oder `mode: up_stop_down` (zusätzlich c = Stopp). Optional `listen:` |
-| `button` | `type: press` mit `channel:` und `button:` (A, b, c, D; Standard A) – ein Tastendruck, für Betriebsart IMPULS oder UNIVERSAL; `type: learn` mit `channel:` – Kanal anlernen; `type: calibrate` – Kalibrierung starten |
-| `event` | `address:` eines Senders – eine Entität pro Sender, Ereignistypen A, b, c, D; `release: true` ergänzt „released“ |
+| `switch` | `channel: 1..16` oder `address:` eines vorhandenen Senders – EIN/AUS: A = Ein, B = Aus. Optional `listen:` (siehe unten), `repeat_interval:` (Heizung, siehe unten) |
+| `cover` | `channel:` oder `address:`, `mode: up_down` (A = Auf, B = Zu) oder `mode: up_stop_down` (zusätzlich C = Stopp). Optional `listen:` |
+| `button` | `type: press` mit `channel:` und `button:` (A, B, C, D; Standard A) – ein Tastendruck, für Betriebsart IMPULS oder UNIVERSAL; `type: learn` mit `channel:` – Kanal anlernen; `type: calibrate` – Kalibrierung starten |
+| `event` | `address:` eines Senders – eine Entität pro Sender, Ereignistypen A, B, C, D; `release: true` ergänzt „released“ |
 | `number` | Frequenzkorrektur in kHz (wird im Gerät gespeichert) |
 | `text_sensor` | `type: last_received` – letzter Tastendruck; `type: calibration` – Ergebnis der Kalibrierung; `type: learn` – führt durchs Anlernen |
 
@@ -419,11 +419,11 @@ Home-Assistant-Integration:
 | Betriebsart des Aktors | Entität in dieser Komponente | Gesendete Tasten |
 |---|---|---|
 | IMPULS (1 Taste) | `button`, `type: press` | A |
-| EIN / AUS (2 Tasten) | `switch` | A = Ein, b = Aus |
-| AUF / ZU (2 Tasten) | `cover`, `mode: up_down` | A = Auf, b = Zu |
-| AUF / STOPP / ZU (3 Tasten) | `cover`, `mode: up_stop_down` | A = Auf, b = Zu, c = Stopp |
-| UNIVERSAL (4 Tasten) | vier `button`, `type: press`, `button: A` / `b` / `c` / `D` | je eine |
-| EIN / AUS Heizung | `switch` mit `repeat_interval: 4h` | A = Ein, b = Aus, wiederholt |
+| EIN / AUS (2 Tasten) | `switch` | A = Ein, B = Aus |
+| AUF / ZU (2 Tasten) | `cover`, `mode: up_down` | A = Auf, B = Zu |
+| AUF / STOPP / ZU (3 Tasten) | `cover`, `mode: up_stop_down` | A = Auf, B = Zu, C = Stopp |
+| UNIVERSAL (4 Tasten) | vier `button`, `type: press`, `button: A` / `B` / `C` / `D` | je eine |
+| EIN / AUS Heizung | `switch` mit `repeat_interval: 4h` | A = Ein, B = Aus, wiederholt |
 
 ```yaml
 cover:
@@ -449,7 +449,7 @@ angelernte Aktoren funktionieren also weiter.
 
 Easywave-Aktoren melden nichts zurück. Wird derselbe Aktor auch mit einem Handsender geschaltet, trag
 diesen Sender unter `listen:` ein. Schalter oder Rollladen in Home Assistant folgen dann seinen Tasten
-(A = Ein / Auf, b = Aus / Zu, c = Stopp). Das gilt auch, wenn der ESP selbst mit dieser Adresse über
+(A = Ein / Auf, B = Aus / Zu, C = Stopp). Das gilt auch, wenn der ESP selbst mit dieser Adresse über
 `easywave.send` sendet:
 
 ```yaml
@@ -488,7 +488,7 @@ nachzuahmen:
 ```yaml
 - easywave.send:
     address: 0x3e2e50
-    button: A        # A = Ein, b = Aus (Tasten wie auf Eldat-Sendern aufgedruckt)
+    button: A        # A = Ein, B = Aus
 ```
 
 Die `cc1101:`-Einstellungen aus den Beispielen (2-FSK, 4,76 kHz Hub, 135 kHz Bandbreite) müssen so
@@ -541,7 +541,7 @@ button: A
 ```
 
 **Einfacher: eine Entität pro Sender.** Eine `event`-Entität zeigt die zuletzt gedrückte Taste und bietet
-die Tasten im Automations-Editor als Liste an (Auslöser **Entität** → **Ereignis**, Ereignistyp A, b, c
+die Tasten im Automations-Editor als Liste an (Auslöser **Entität** → **Ereignis**, Ereignistyp A, B, C
 oder D):
 
 ```yaml
@@ -553,7 +553,7 @@ event:
 ```
 
 Das funktioniert mit jedem Easywave-Sender: Jeder Kanal eines Senders hat eine Adresse mit bis zu vier
-Tasten (A, b, c, D). Ein Sender mit mehreren Kanälen hat mehrere Adressen – dann je Adresse ein `event`.
+Tasten (A, B, C, D). Ein Sender mit mehreren Kanälen hat mehrere Adressen – dann je Adresse ein `event`.
 Ereignisse kommen nur von echten Tastendrücken, nicht von dem, was der ESP selbst sendet.
 
 Die Adresse eines Senders zeigt **Last received**, sobald du eine seiner Tasten drückst. Jeder

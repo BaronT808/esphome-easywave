@@ -79,7 +79,7 @@ class EasywaveComponent : public Component, public remote_base::RemoteReceiverLi
 
   // Sending
   void send(uint32_t address, char button, int repeats = 0);
-  void send_channel(int channel, bool on) { this->send_channel_button(channel, on ? 'A' : 'b'); }
+  void send_channel(int channel, bool on) { this->send_channel_button(channel, on ? 'A' : 'B'); }
   void send_channel_button(int channel, char button) { this->send(this->channel_address(channel), button); }
   // Send as an own channel (channel > 0) or as an existing transmitter (address)
   void send_target(int channel, uint32_t address, char button) {
@@ -154,7 +154,7 @@ template<typename... Ts> class SendAction : public Action<Ts...>, public Parente
   TEMPLATABLE_VALUE(int, repeats)
   void play(const Ts &...x) override {
     std::string b = this->button_.value(x...);
-    this->parent_->send(this->address_.value(x...), b.empty() ? 'b' : b[0], this->repeats_.value(x...));
+    this->parent_->send(this->address_.value(x...), b.empty() ? 'B' : b[0], this->repeats_.value(x...));
   }
 };
 
