@@ -8,6 +8,7 @@ from esphome import automation, pins
 import esphome.codegen as cg
 from esphome.components import cc1101, remote_base
 import esphome.config_validation as cv
+from esphome.core import CORE
 from esphome.const import CONF_ADDRESS, CONF_FREQUENCY, CONF_ID, CONF_NUMBER, CONF_TRIGGER_ID
 
 CODEOWNERS = ["@BaronT808"]
@@ -23,6 +24,7 @@ CONF_REPEATS = "repeats"
 CONF_ON_RECEIVE = "on_receive"
 CONF_ON_RELEASE = "on_release"
 CONF_LISTEN = "listen"
+CONF_API_ACTION = "api_action"
 CONF_BUTTON = "button"
 CONF_CHANNEL = "channel"
 
@@ -57,6 +59,8 @@ CONFIG_SCHEMA = cv.Schema(
             cv.float_, cv.Range(min=-150, max=150)
         ),
         cv.Optional(CONF_REPEATS, default=10): cv.int_range(min=1, max=100),
+        # Built-in Home Assistant action esphome.<device>_easywave_send(address, key, repeats)
+        cv.Optional(CONF_API_ACTION, default=True): cv.boolean,
         cv.Optional(CONF_ON_RECEIVE): automation.validate_automation(
             {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(ReceiveTrigger)}
         ),
@@ -79,6 +83,11 @@ async def to_code(config):
     cg.add(var.set_frequency(config[CONF_FREQUENCY]))
     cg.add(var.set_initial_correction(config[CONF_FREQUENCY_CORRECTION]))
     cg.add(var.set_repeats(config[CONF_REPEATS]))
+    if config[CONF_API_ACTION] and "api" in CORE.config:
+        # Same switches as "custom_services: true" under api:, so the user does not need to set it
+        cg.add_define("USE_API_USER_DEFINED_ACTIONS")
+        cg.add_define("USE_API_CUSTOM_SERVICES")
+        cg.add_define("USE_EASYWAVE_API_ACTION")
     for key, getter in ((CONF_ON_RECEIVE, var.get_receive_trigger), (CONF_ON_RELEASE, var.get_release_trigger)):
         for conf in config.get(key, []):
             await automation.build_automation(

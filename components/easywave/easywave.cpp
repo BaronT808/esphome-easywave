@@ -33,6 +33,10 @@ void EasywaveComponent::setup() {
 
   this->apply_frequency_(this->correction_);
   this->publish_learn_("Ready: put the actuator into program mode, then press 'learn' of the channel");
+#ifdef USE_EASYWAVE_API_ACTION
+  // Built-in Home Assistant action esphome.<device>_easywave_send (no YAML needed)
+  this->register_service(&EasywaveComponent::api_send, "easywave_send", {"address", "key", "repeats"});
+#endif
 #ifdef USE_NUMBER
   if (this->correction_number_ != nullptr) this->correction_number_->publish_state(this->correction_);
 #endif
