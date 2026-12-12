@@ -70,7 +70,7 @@ void EasywaveComponent::send(uint32_t address, char button, int repeats) {
   this->jobs_.push_back({bits, repeats > 0 ? repeats : this->repeats_, 0});
   // We do not hear our own telegrams: tell entities that follow this address (listen:) directly
   for (auto *l : this->state_listeners_)
-    if (l->listens_to(address & 0x3FFFFF)) l->on_transmitter_press(button);
+    if (l->follows_own_sends() && l->listens_to(address & 0x3FFFFF)) l->on_transmitter_press(button);
 }
 
 void EasywaveComponent::learn_channel(int channel) {
@@ -187,6 +187,8 @@ void EasywaveComponent::fire_release_(const std::string &bits) {
   snprintf(addr, sizeof(addr), "%06x", (unsigned) bits_address(bits));
   std::string button(1, bits_button(bits));
   ESP_LOGD(TAG, "Released address %s, button %s", addr, button.c_str());
+  for (auto *l : this->state_listeners_)
+    if (l->listens_to(bits_address(bits))) l->on_transmitter_release(bits_button(bits));
   this->release_trigger_.trigger(std::string(addr), button);
 }
 

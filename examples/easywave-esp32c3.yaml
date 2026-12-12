@@ -70,6 +70,8 @@ easywave:
 #   cover, mode: up_down           UP/DOWN (2 buttons): A = open, b = close
 #   cover, mode: up_stop_down      UP/STOP/DOWN (3 buttons): A = open, b = close, c = stop
 #   button, type: press            IMPULSE (1 button, A) or UNIVERSAL (one entity per button A, b, c, D)
+# Instead of channel: you can give address: of an existing hand transmitter (the entity then sends
+# as that transmitter and follows its buttons).
 switch:
   - platform: easywave
     channel: 1
@@ -85,6 +87,17 @@ switch:
   - platform: easywave
     channel: 4
     name: "Channel 4"
+  - platform: easywave
+    address: 0x3e2e50      # acts as the existing hand transmitter: on = A, off = b
+    name: "Hand transmitter switch"
+    disabled_by_default: true
+
+# An existing hand transmitter as one entity: each button press is an event "A", "b", "c" or "D"
+event:
+  - platform: easywave
+    address: 0x3e2e50
+    release: true          # optional: also an event "released"
+    name: "Hand transmitter"
 
 cover:
   - platform: easywave

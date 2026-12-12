@@ -16,6 +16,7 @@ namespace easywave {
 class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent>, public StateListener {
  public:
   void set_channel(int channel) { this->channel_ = channel; }
+  void set_address(uint32_t address) { this->address_ = address; }
   void set_has_stop(bool has_stop) { this->has_stop_ = has_stop; }
 
   cover::CoverTraits get_traits() override {
@@ -44,7 +45,7 @@ class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent>, p
  protected:
   void control(const cover::CoverCall &call) override {
     if (call.get_stop()) {
-      if (this->has_stop_) this->parent_->send_channel_button(this->channel_, 'c');
+      if (this->has_stop_) this->parent_->send_target(this->channel_, this->address_, 'c');
       this->current_operation = cover::COVER_OPERATION_IDLE;
       this->publish_state();
       return;
@@ -52,14 +53,15 @@ class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent>, p
     auto pos = call.get_position();
     if (pos.has_value()) {
       bool open = *pos > 0.5f;
-      this->parent_->send_channel_button(this->channel_, open ? 'A' : 'b');
+      this->parent_->send_target(this->channel_, this->address_, open ? 'A' : 'b');
       this->position = open ? cover::COVER_OPEN : cover::COVER_CLOSED;
       this->current_operation = cover::COVER_OPERATION_IDLE;
       this->publish_state();
     }
   }
 
-  int channel_{1};
+  int channel_{0};  // own channel, or 0 = send as address_
+  uint32_t address_{0};
   bool has_stop_{false};
 };
 
