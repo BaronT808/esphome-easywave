@@ -36,6 +36,9 @@ class StateListener {
     return false;
   }
   virtual void on_transmitter_press(char button) = 0;
+  virtual void on_transmitter_release(char /*button*/) {}
+  // false: only real received telegrams, not what this ESP sends itself with that address
+  virtual bool follows_own_sends() const { return true; }
 
  protected:
   std::vector<uint32_t> listen_;
@@ -78,6 +81,13 @@ class EasywaveComponent : public Component, public remote_base::RemoteReceiverLi
   void send(uint32_t address, char button, int repeats = 0);
   void send_channel(int channel, bool on) { this->send_channel_button(channel, on ? 'A' : 'b'); }
   void send_channel_button(int channel, char button) { this->send(this->channel_address(channel), button); }
+  // Send as an own channel (channel > 0) or as an existing transmitter (address)
+  void send_target(int channel, uint32_t address, char button) {
+    if (channel > 0)
+      this->send_channel_button(channel, button);
+    else
+      this->send(address, button);
+  }
   void learn_channel(int channel);
   uint32_t channel_address(int channel) const { return easywave::channel_address(this->seed_, channel); }
 

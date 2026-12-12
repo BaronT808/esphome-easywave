@@ -20,6 +20,7 @@ class EasywaveSwitch : public switch_::Switch,
                        public StateListener {
  public:
   void set_channel(int channel) { this->channel_ = channel; }
+  void set_address(uint32_t address) { this->address_ = address; }
   void set_repeat_interval(uint32_t ms) { this->repeat_interval_ = ms; }
   bool assumed_state() override { return true; }
 
@@ -30,7 +31,7 @@ class EasywaveSwitch : public switch_::Switch,
     // Heating mode: send the last state again regularly, so a lost telegram does not stay wrong for long
     if (this->repeat_interval_ > 0) {
       this->set_interval("repeat", this->repeat_interval_, [this]() {
-        if (this->sent_) this->parent_->send_channel(this->channel_, this->state);
+        if (this->sent_) this->parent_->send_target(this->channel_, this->address_, this->state ? 'A' : 'b');
       });
     }
   }
@@ -48,11 +49,12 @@ class EasywaveSwitch : public switch_::Switch,
 
  protected:
   void write_state(bool state) override {
-    this->parent_->send_channel(this->channel_, state);
+    this->parent_->send_target(this->channel_, this->address_, state ? 'A' : 'b');
     this->sent_ = true;
     this->publish_state(state);
   }
-  int channel_{1};
+  int channel_{0};  // own channel, or 0 = send as address_
+  uint32_t address_{0};
   uint32_t repeat_interval_{0};
   bool sent_{false};
 };

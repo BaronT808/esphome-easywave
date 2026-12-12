@@ -4,8 +4,9 @@ import esphome.config_validation as cv
 from esphome.const import CONF_MODE
 
 from . import (
-    CHANNEL_SCHEMA,
-    CONF_CHANNEL,
+    TARGET_SCHEMA,
+    set_target,
+    validate_target,
     CONF_EASYWAVE_ID,
     CONF_LISTEN,
     LISTEN_SCHEMA,
@@ -29,17 +30,18 @@ MODES = {"up_down": False, "up_stop_down": True}
 CONFIG_SCHEMA = cover.cover_schema(EasywaveCover, device_class="shutter").extend(
     {
         cv.GenerateID(CONF_EASYWAVE_ID): cv.use_id(EasywaveComponent),
-        cv.Required(CONF_CHANNEL): CHANNEL_SCHEMA,
+        # channel: 1..16 (own virtual transmitter) or address: 0x3e2e50 (act as an existing transmitter)
+        **TARGET_SCHEMA,
         cv.Optional(CONF_MODE, default="up_down"): cv.one_of(*MODES, lower=True),
         # Hand transmitters that also move this blind: state in HA follows their buttons
         cv.Optional(CONF_LISTEN): LISTEN_SCHEMA,
     }
-)
+).add_extra(validate_target)
 
 
 async def to_code(config):
     var = await cover.new_cover(config)
     await cg.register_parented(var, config[CONF_EASYWAVE_ID])
-    cg.add(var.set_channel(config[CONF_CHANNEL]))
+    set_target(var, config)
     cg.add(var.set_has_stop(MODES[config[CONF_MODE]]))
     await register_listener(var, config)

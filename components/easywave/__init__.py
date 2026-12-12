@@ -115,11 +115,29 @@ CHANNEL_SCHEMA = cv.int_range(min=1, max=MAX_CHANNELS)
 LISTEN_SCHEMA = cv.ensure_list(cv.hex_int_range(min=0, max=0x3FFFFF))
 
 
+# switch / cover: either an own channel or the address of an existing transmitter
+TARGET_SCHEMA = {
+    cv.Optional(CONF_CHANNEL): CHANNEL_SCHEMA,
+    cv.Optional(CONF_ADDRESS): cv.hex_int_range(min=0, max=0x3FFFFF),
+}
+validate_target = cv.has_exactly_one_key(CONF_CHANNEL, CONF_ADDRESS)
+
+
+def set_target(var, config):
+    if CONF_CHANNEL in config:
+        cg.add(var.set_channel(config[CONF_CHANNEL]))
+    else:
+        cg.add(var.set_address(config[CONF_ADDRESS]))
+
+
 async def register_listener(var, config):
-    """Let a switch / cover follow the hand transmitters listed under listen:."""
-    if not config.get(CONF_LISTEN):
+    """Let an entity follow the transmitters listed under listen: (and its own address:)."""
+    addresses = list(config.get(CONF_LISTEN, []))
+    if CONF_ADDRESS in config and config[CONF_ADDRESS] not in addresses:
+        addresses.append(config[CONF_ADDRESS])
+    if not addresses:
         return
-    for address in config[CONF_LISTEN]:
+    for address in addresses:
         cg.add(var.add_listen_address(address))
     parent = await cg.get_variable(config[CONF_EASYWAVE_ID])
     cg.add(parent.register_state_listener(var))
