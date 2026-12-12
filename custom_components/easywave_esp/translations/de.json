@@ -15,7 +15,7 @@
       }
     },
     "error": {
-      "no_action": "Auf diesem Gerät fehlt die Aktion „easywave_send“. Füge den „actions:“-Block unter „api:“ in die ESPHome-YAML ein, installiere neu und versuche es nochmal."
+      "no_action": "Auf diesem Gerät fehlt die Aktion „easywave_send“. Ab der Komponente mit PR 2 bringt sie sie selbst mit (einfach neu installieren). Mit einer älteren Komponente: den „actions:“-Block unter „api:“ einfügen."
     },
     "abort": {
       "no_esphome": "Kein ESPHome-Gerät in Home Assistant gefunden.",

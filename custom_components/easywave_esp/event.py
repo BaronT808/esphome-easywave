@@ -12,8 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import EasywaveConfigEntry
 from .const import SUBENTRY_TRANSMITTER
 from .entity import EasywaveEntity
-
-EVENT_TYPES = ["press_a", "press_b", "press_c", "press_d"]
+from .gateway import transmitter_buttons
 
 
 async def async_setup_entry(
@@ -34,8 +33,12 @@ class EasywaveTransmitterEvent(EasywaveEntity, EventEntity):
     """Fires press_a .. press_d when a button of the transmitter is pressed."""
 
     _attr_device_class = EventDeviceClass.BUTTON
-    _attr_event_types = EVENT_TYPES
     _attr_translation_key = "transmitter"
+
+    def __init__(self, *args) -> None:
+        """Only the buttons this transmitter has (more are added when pressed)."""
+        super().__init__(*args)
+        self._attr_event_types = [f"press_{b.lower()}" for b in transmitter_buttons(self.subentry)]
 
     async def async_added_to_hass(self) -> None:
         """Listen to our own address."""
@@ -50,5 +53,8 @@ class EasywaveTransmitterEvent(EasywaveEntity, EventEntity):
     @callback
     def on_received(self, button: str) -> None:
         """A button was pressed."""
-        self._trigger_event(f"press_{button.lower()}")
+        event_type = f"press_{button.lower()}"
+        if event_type not in self._attr_event_types:
+            return  # new button: the transmitter is reloaded with it in a moment
+        self._trigger_event(event_type)
         self.async_write_ha_state()

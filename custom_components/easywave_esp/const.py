@@ -15,6 +15,7 @@ CONF_ADDRESS = "address"
 CONF_MODE = "mode"
 CONF_AREA = "area"
 CONF_FOLLOW = "follow_address"
+CONF_BUTTONS = "buttons"
 
 SUBENTRY_RECEIVER = "receiver"
 SUBENTRY_TRANSMITTER = "transmitter"

@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import EasywaveConfigEntry
 from .const import BUTTONS, MODE_IMPULSE, MODE_UNIVERSAL, SUBENTRY_RECEIVER, SUBENTRY_TRANSMITTER
 from .entity import EasywaveEntity
+from .gateway import transmitter_buttons
 
 
 async def async_setup_entry(
@@ -25,7 +26,7 @@ async def async_setup_entry(
         if subentry.subentry_type == SUBENTRY_TRANSMITTER:
             # press the hand transmitter's buttons from Home Assistant
             mode = SUBENTRY_TRANSMITTER
-            buttons = BUTTONS
+            buttons = transmitter_buttons(subentry)
         elif subentry.subentry_type != SUBENTRY_RECEIVER:
             continue
         elif mode == MODE_IMPULSE:

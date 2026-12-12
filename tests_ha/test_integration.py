@@ -174,7 +174,7 @@ async def test_transmitter_and_follow(hass: HomeAssistant) -> None:
     # the hand transmitter's buttons can be pressed from HA (send with its address)
     ents = [e.entity_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)]
     tx_buttons = sorted(e for e in ents if e.startswith("button.handsender_flur"))
-    assert len(tx_buttons) == 4, ents
+    assert len(tx_buttons) == 2, ents  # pressed A -> A and B
     await hass.services.async_call("button", "press", {"entity_id": tx_buttons[1]}, blocking=True)
     assert sent[-1]["address"] == 0x3E2E50 and sent[-1]["key"] in ("A", "b", "c", "D")
 
@@ -184,3 +184,27 @@ async def test_unload(hass: HomeAssistant) -> None:
     entry = await _setup_gateway(hass)
     await _teach(hass, entry, "A", "heating")
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_transmitter_new_button_added(hass: HomeAssistant) -> None:
+    _mock_gateway(hass)
+    entry = await _setup_gateway(hass)
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "transmitter"), context={"source": config_entries.SOURCE_USER}
+    )
+    hass.bus.async_fire("esphome.easywave", {"address": "123456", "button": "B"})
+    await hass.async_block_till_done()
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"])
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Wand"})
+    await hass.async_block_till_done()
+    sub = next(iter(entry.subentries.values()))
+    assert sub.data["buttons"] == ["A", "b"]
+
+    hass.bus.async_fire("esphome.easywave", {"address": "123456", "button": "C"})
+    await hass.async_block_till_done()
+    sub = next(iter(entry.subentries.values()))
+    assert sub.data["buttons"] == ["A", "b", "c", "D"]
+    ents = [e.entity_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)]
+    assert len([e for e in ents if e.startswith("button.wand")]) == 4, ents
+    ev = next(e for e in ents if e.startswith("event.wand"))
+    assert hass.states.get(ev).attributes["event_types"] == ["press_a", "press_b", "press_c", "press_d"]

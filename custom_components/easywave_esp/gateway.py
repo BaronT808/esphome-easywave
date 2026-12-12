@@ -8,11 +8,12 @@ from __future__ import annotations
 import logging
 import secrets
 
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from .const import BUTTONS, DOMAIN, ESPHOME_EVENT, SIGNAL_RECEIVED
+from .const import BUTTONS, CONF_BUTTONS, DOMAIN, ESPHOME_EVENT, SIGNAL_RECEIVED
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,6 +24,18 @@ def normalize_button(button: str) -> str | None:
         if button.lower() == b.lower():
             return b
     return None
+
+
+def with_pair(buttons: list[str], button: str) -> list[str]:
+    """Add a button and its partner (A with B, C with D), in A-B-C-D order."""
+    i = BUTTONS.index(button)
+    wanted = set(buttons) | {button, BUTTONS[i ^ 1]}
+    return [b for b in BUTTONS if b in wanted]
+
+
+def transmitter_buttons(subentry: ConfigSubentry) -> list[str]:
+    """Buttons of a learned transmitter (older entries: A and B)."""
+    return list(subentry.data.get(CONF_BUTTONS) or ["A", "b"])
 
 
 def new_address(used: set[int]) -> int:

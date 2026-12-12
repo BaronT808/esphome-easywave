@@ -32,6 +32,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from .const import (
     CONF_ADDRESS,
     CONF_AREA,
+    CONF_BUTTONS,
     CONF_FOLLOW,
     CONF_MODE,
     CONF_SEND_SERVICE,
@@ -45,7 +46,7 @@ from .const import (
     SUBENTRY_TRANSMITTER,
     TRANSMITTER_WAIT_SECONDS,
 )
-from .gateway import EasywaveGateway, new_address, normalize_button
+from .gateway import EasywaveGateway, new_address, normalize_button, with_pair
 
 CONF_NAME = "name"
 CONF_DEVICE = "device"
@@ -233,21 +234,18 @@ class TransmitterSubentryFlow(ConfigSubentryFlow):
         """Initialize."""
         self._task: asyncio.Task[str | None] | None = None
         self._address: str | None = None
+        self._button = "A"
 
-    async def _wait_for_press(self) -> str | None:
+    async def _wait_for_press(self) -> tuple[str, str] | None:
         known = {f"{a:06x}" for a in _used_addresses(self._get_entry())}
-        future: asyncio.Future[str] = self.hass.loop.create_future()
+        future: asyncio.Future[tuple[str, str]] = self.hass.loop.create_future()
 
         @callback
         def _event(event: Event) -> None:
             address = str(event.data.get("address", "")).lower()
-            if (
-                len(address) == 6
-                and address not in known
-                and normalize_button(str(event.data.get("button", "")))
-                and not future.done()
-            ):
-                future.set_result(address)
+            button = normalize_button(str(event.data.get("button", "")))
+            if len(address) == 6 and address not in known and button and not future.done():
+                future.set_result((address, button))
 
         unsub = self.hass.bus.async_listen(ESPHOME_EVENT, _event)
         try:
@@ -268,10 +266,11 @@ class TransmitterSubentryFlow(ConfigSubentryFlow):
                 progress_task=self._task,
                 description_placeholders={"seconds": str(TRANSMITTER_WAIT_SECONDS)},
             )
-        self._address = self._task.result()
+        found = self._task.result()
         self._task = None
-        if self._address is None:
+        if found is None:
             return self.async_show_progress_done(next_step_id="timeout")
+        self._address, self._button = found
         return self.async_show_progress_done(next_step_id="name")
 
     async def async_step_timeout(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -287,6 +286,7 @@ class TransmitterSubentryFlow(ConfigSubentryFlow):
                 data={
                     CONF_ADDRESS: int(self._address, 16),
                     CONF_AREA: _area_name(self.hass, user_input.get(CONF_AREA)),
+                    CONF_BUTTONS: with_pair([], self._button),
                 },
                 unique_id=self._address,
             )
