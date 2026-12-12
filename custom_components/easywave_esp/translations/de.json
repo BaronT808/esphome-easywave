@@ -1,0 +1,119 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Easywave-Gateway auswählen",
+        "description": "Wähle die ESPHome-Aktion deines Easywave-Gateways. Danach kannst du bei dieser Integration über „Empfänger anlernen“ und „Sender hinzufügen“ Geräte anlegen.",
+        "data": {
+          "send_service": "ESPHome-Aktion des Gateways"
+        }
+      }
+    },
+    "abort": {
+      "no_gateway": "Kein Easywave-Gateway gefunden. In der ESPHome-YAML des Gateways fehlt der Block „api: actions: easywave_send“ (siehe Anleitung), oder das Gerät ist nicht verbunden.",
+      "already_configured": "Dieses Gateway ist schon eingerichtet."
+    }
+  },
+  "config_subentries": {
+    "receiver": {
+      "entry_type": "Empfänger",
+      "initiate_flow": {
+        "user": "Empfänger anlernen"
+      },
+      "step": {
+        "user": {
+          "title": "Neuen Empfänger anlernen (1/3)",
+          "description": "Gib dem Empfänger einen Namen und wähle die Betriebsart. Die Betriebsart muss zu der passen, die am Empfänger selbst eingestellt ist (siehe Anleitung des Empfängers).",
+          "data": {
+            "name": "Name",
+            "mode": "Betriebsart",
+            "area": "Bereich",
+            "follow_address": "Handsender mitverfolgen (optional)"
+          },
+          "data_description": {
+            "follow_address": "Wenn jemand diesen Handsender drückt, ändert sich auch der Zustand in Home Assistant."
+          }
+        },
+        "program": {
+          "title": "Programmiertaste drücken (2/3)",
+          "description": "1. Drücke am Empfänger „{name}“ kurz die Programmiertaste, damit er in den Lernmodus geht (siehe Anleitung des Empfängers).\n2. Klicke dann gleich auf „Absenden“. Das Gateway sendet jetzt etwa 3 Sekunden lang das Anlern-Telegramm (Taste A)."
+        },
+        "check": {
+          "title": "Hat es geklappt? (3/3)",
+          "description": "Hat die LED am Empfänger „{name}“ etwa 4 Sekunden lang dauerhaft geleuchtet?",
+          "menu_options": {
+            "finish": "Ja – fertig, Gerät anlegen",
+            "program": "Nein – noch einmal anlernen"
+          }
+        }
+      },
+      "error": {
+        "send_failed": "Senden fehlgeschlagen. Ist das Gateway online?"
+      }
+    },
+    "transmitter": {
+      "entry_type": "Sender",
+      "initiate_flow": {
+        "user": "Sender hinzufügen"
+      },
+      "progress": {
+        "wait_press": "Drücke jetzt eine Taste am Handsender oder Wandtaster, den du hinzufügen möchtest. Ich warte {seconds} Sekunden."
+      },
+      "step": {
+        "name": {
+          "title": "Sender gefunden",
+          "description": "Sender mit Adresse {address} gefunden. Wie soll er heißen?",
+          "data": {
+            "name": "Name",
+            "area": "Bereich"
+          }
+        }
+      },
+      "abort": {
+        "no_press": "Kein neuer Sender gehört. Ist das Gateway online und der Sender in Reichweite? Schon bekannte Sender werden übersprungen."
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "on_off": "EIN/AUS (Taste A = Ein, b = Aus)",
+        "up_down": "AUF/ZU (A = Auf, b = Zu)",
+        "up_stop_down": "AUF/STOPP/ZU (A = Auf, b = Zu, c = Stopp)",
+        "impulse": "IMPULS (1 Taste)",
+        "universal": "UNIVERSAL (4 Tasten A, b, c, D)",
+        "heating": "HEIZUNG EIN/AUS (wird alle 4 Stunden wiederholt)"
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "impulse": {
+        "name": "Impuls"
+      },
+      "universal": {
+        "name": "Taste {button}"
+      }
+    },
+    "event": {
+      "transmitter": {
+        "name": "Tastendruck",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "press_a": "Taste A",
+              "press_b": "Taste b",
+              "press_c": "Taste c",
+              "press_d": "Taste D"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "gateway_unavailable": {
+      "message": "Easywave-Gateway nicht erreichbar (ESPHome-Aktion {service} fehlt)."
+    }
+  }
+}

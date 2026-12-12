@@ -1,0 +1,119 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose the Easywave gateway",
+        "description": "Choose the ESPHome action of your Easywave gateway. Afterwards, add devices to this integration with \"Teach receiver\" and \"Add transmitter\".",
+        "data": {
+          "send_service": "ESPHome action of the gateway"
+        }
+      }
+    },
+    "abort": {
+      "no_gateway": "No Easywave gateway found. The gateway's ESPHome YAML needs the block \"api: actions: easywave_send\" (see the guide), and the device must be connected.",
+      "already_configured": "This gateway is already set up."
+    }
+  },
+  "config_subentries": {
+    "receiver": {
+      "entry_type": "Receiver",
+      "initiate_flow": {
+        "user": "Teach receiver"
+      },
+      "step": {
+        "user": {
+          "title": "Teach a new receiver (1/3)",
+          "description": "Name the receiver and choose its operating mode. It must match the mode set on the receiver itself (see the receiver's manual).",
+          "data": {
+            "name": "Name",
+            "mode": "Operating mode",
+            "area": "Area",
+            "follow_address": "Follow a hand transmitter (optional)"
+          },
+          "data_description": {
+            "follow_address": "When someone presses this hand transmitter, the state in Home Assistant changes too."
+          }
+        },
+        "program": {
+          "title": "Press the program button (2/3)",
+          "description": "1. Briefly press the program button on receiver \"{name}\" so it enters learn mode (see the receiver's manual).\n2. Then click \"Submit\" right away. The gateway sends the teach telegram (button A) for about 3 seconds."
+        },
+        "check": {
+          "title": "Did it work? (3/3)",
+          "description": "Did the LED on receiver \"{name}\" light up steadily for about 4 seconds?",
+          "menu_options": {
+            "finish": "Yes - done, create the device",
+            "program": "No - teach again"
+          }
+        }
+      },
+      "error": {
+        "send_failed": "Sending failed. Is the gateway online?"
+      }
+    },
+    "transmitter": {
+      "entry_type": "Transmitter",
+      "initiate_flow": {
+        "user": "Add transmitter"
+      },
+      "progress": {
+        "wait_press": "Now press a button on the hand transmitter or wall switch you want to add. Waiting {seconds} seconds."
+      },
+      "step": {
+        "name": {
+          "title": "Transmitter found",
+          "description": "Found a transmitter with address {address}. What should it be called?",
+          "data": {
+            "name": "Name",
+            "area": "Area"
+          }
+        }
+      },
+      "abort": {
+        "no_press": "No new transmitter heard. Is the gateway online and the transmitter in range? Known transmitters are skipped."
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "on_off": "ON/OFF (button A = on, b = off)",
+        "up_down": "UP/DOWN (A = up, b = down)",
+        "up_stop_down": "UP/STOP/DOWN (A = up, b = down, c = stop)",
+        "impulse": "IMPULSE (1 button)",
+        "universal": "UNIVERSAL (4 buttons A, b, c, D)",
+        "heating": "HEATING ON/OFF (repeated every 4 hours)"
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "impulse": {
+        "name": "Impulse"
+      },
+      "universal": {
+        "name": "Button {button}"
+      }
+    },
+    "event": {
+      "transmitter": {
+        "name": "Button press",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "press_a": "Button A",
+              "press_b": "Button b",
+              "press_c": "Button c",
+              "press_d": "Button D"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "gateway_unavailable": {
+      "message": "Easywave gateway not reachable (ESPHome action {service} is missing)."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "domain": "easywave_esp",
+  "name": "Easywave ESP Gateway (Test)",
+  "codeowners": ["@BaronT808"],
+  "config_flow": true,
+  "after_dependencies": ["esphome"],
+  "documentation": "https://github.com/BaronT808/esphome-easywave",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/BaronT808/esphome-easywave/issues",
+  "requirements": [],
+  "version": "0.0.1"
+}

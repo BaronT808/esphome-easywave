@@ -1,0 +1,14 @@
+# For the HA integration "Easywave ESP Gateway (Test)": put these lines under your existing "api:" block
+# Für die HA-Integration: diese Zeilen unter deinen vorhandenen "api:"-Block setzen (2 Leerzeichen eingerückt)
+api:
+  actions:
+    - action: easywave_send
+      variables:
+        address: int
+        key: string
+        repeats: int
+      then:
+        - easywave.send:
+            address: !lambda "return address;"
+            button: !lambda "return key;"
+            repeats: !lambda "return repeats;"
