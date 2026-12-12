@@ -33,9 +33,9 @@ class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent>, p
   void on_transmitter_press(char button) override {
     if (button == 'A') {
       this->position = cover::COVER_OPEN;
-    } else if (button == 'b') {
+    } else if (button == 'B') {
       this->position = cover::COVER_CLOSED;
-    } else if (button != 'c') {
+    } else if (button != 'C') {
       return;
     }
     this->current_operation = cover::COVER_OPERATION_IDLE;
@@ -45,7 +45,7 @@ class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent>, p
  protected:
   void control(const cover::CoverCall &call) override {
     if (call.get_stop()) {
-      if (this->has_stop_) this->parent_->send_target(this->channel_, this->address_, 'c');
+      if (this->has_stop_) this->parent_->send_target(this->channel_, this->address_, 'C');
       this->current_operation = cover::COVER_OPERATION_IDLE;
       this->publish_state();
       return;
@@ -53,7 +53,7 @@ class EasywaveCover : public cover::Cover, public Parented<EasywaveComponent>, p
     auto pos = call.get_position();
     if (pos.has_value()) {
       bool open = *pos > 0.5f;
-      this->parent_->send_target(this->channel_, this->address_, open ? 'A' : 'b');
+      this->parent_->send_target(this->channel_, this->address_, open ? 'A' : 'B');
       this->position = open ? cover::COVER_OPEN : cover::COVER_CLOSED;
       this->current_operation = cover::COVER_OPERATION_IDLE;
       this->publish_state();

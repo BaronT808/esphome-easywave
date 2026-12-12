@@ -11,7 +11,7 @@ CONF_RELEASE = "release"
 
 EasywaveEvent = easywave_ns.class_("EasywaveEvent", event.Event, StateListener)
 
-# One entity per hand transmitter: every button press is an event of type "A", "b", "c" or "D"
+# One entity per hand transmitter: every button press is an event of type "A", "B", "C" or "D"
 # (optionally "released" when the button is let go).
 CONFIG_SCHEMA = event.event_schema(EasywaveEvent, icon="mdi:remote", device_class="button").extend(
     {

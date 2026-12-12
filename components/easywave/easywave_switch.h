@@ -31,7 +31,7 @@ class EasywaveSwitch : public switch_::Switch,
     // Heating mode: send the last state again regularly, so a lost telegram does not stay wrong for long
     if (this->repeat_interval_ > 0) {
       this->set_interval("repeat", this->repeat_interval_, [this]() {
-        if (this->sent_) this->parent_->send_target(this->channel_, this->address_, this->state ? 'A' : 'b');
+        if (this->sent_) this->parent_->send_target(this->channel_, this->address_, this->state ? 'A' : 'B');
       });
     }
   }
@@ -39,7 +39,7 @@ class EasywaveSwitch : public switch_::Switch,
   void on_transmitter_press(char button) override {
     if (button == 'A') {
       this->publish_state(true);
-    } else if (button == 'b') {
+    } else if (button == 'B') {
       this->publish_state(false);
     } else {
       return;
@@ -49,7 +49,7 @@ class EasywaveSwitch : public switch_::Switch,
 
  protected:
   void write_state(bool state) override {
-    this->parent_->send_target(this->channel_, this->address_, state ? 'A' : 'b');
+    this->parent_->send_target(this->channel_, this->address_, state ? 'A' : 'B');
     this->sent_ = true;
     this->publish_state(state);
   }

@@ -27,7 +27,7 @@ CONF_BUTTON = "button"
 CONF_CHANNEL = "channel"
 
 MAX_CHANNELS = 16
-BUTTONS = ["A", "b", "c", "D"]
+BUTTONS = ["A", "B", "C", "D"]
 
 easywave_ns = cg.esphome_ns.namespace("easywave")
 EasywaveComponent = easywave_ns.class_(

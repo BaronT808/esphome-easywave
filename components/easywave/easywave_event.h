@@ -10,7 +10,7 @@
 namespace esphome {
 namespace easywave {
 
-// One hand transmitter as one entity: each button press is an event "A", "b", "c" or "D".
+// One hand transmitter as one entity: each button press is an event "A", "B", "C" or "D".
 class EasywaveEvent : public event::Event, public StateListener {
  public:
   void set_report_release(bool report) { this->report_release_ = report; }
