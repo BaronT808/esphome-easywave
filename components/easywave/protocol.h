@@ -17,6 +17,20 @@ namespace easywave {
 static const uint32_t CHIP_US = 490;
 static const uint32_t GAP_US = 4970;
 
+// Limits for sending, so a wrong value (e.g. from a Home Assistant action) cannot keep the
+// transmitter busy for hours: at most 100 telegrams per command (about 3.7 s) and at most
+// 64 commands waiting in the queue.
+static const int MAX_REPEATS = 100;
+static const size_t MAX_QUEUED_JOBS = 64;
+
+// Telegrams to send for one command: 0 or less = the configured default, more than
+// MAX_REPEATS = MAX_REPEATS.
+inline int effective_repeats(int requested, int fallback) {
+  int n = requested > 0 ? requested : fallback;
+  if (n < 1) n = 1;
+  return n > MAX_REPEATS ? MAX_REPEATS : n;
+}
+
 struct Frame {
   std::string bits;        // 32 characters '0'/'1'
   bool checksum_known;     // false: address uses bits whose checksum contribution is unknown

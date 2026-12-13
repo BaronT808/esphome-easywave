@@ -160,6 +160,16 @@ int main(int argc, char **argv) {
   }
 
 
+  // Sending limits: 0 or negative = default, never more than MAX_REPEATS
+  CHECK(effective_repeats(0, 10) == 10, "repeats 0 = default");
+  CHECK(effective_repeats(-5, 10) == 10, "negative repeats = default");
+  CHECK(effective_repeats(80, 10) == 80, "teach-in repeats unchanged");
+  CHECK(effective_repeats(100, 10) == 100, "100 allowed");
+  CHECK(effective_repeats(101, 10) == MAX_REPEATS, "101 limited");
+  CHECK(effective_repeats(2000000000, 10) == MAX_REPEATS, "huge value limited");
+  CHECK(effective_repeats(0, 0) == 1, "at least one telegram");
+  CHECK(MAX_REPEATS == 100 && MAX_QUEUED_JOBS == 64, "limits");
+
   printf(failures ? "\n%d Fehler / failures\n" : "\nAlle Tests bestanden / all tests passed\n", failures);
   return failures ? 1 : 0;
 }
