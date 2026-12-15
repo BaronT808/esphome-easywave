@@ -85,8 +85,15 @@ by **whitewhidow** – see section 11.
    (or [easywave-esp32.yaml](examples/easywave-esp32.yaml)) from `external_components:` on.
 3. Click **Install**.
 
-To get events in Home Assistant: **Settings → Devices & services → ESPHome →** your device **→ ⚙️**
-and switch on **"Allow the device to perform Home Assistant actions"**.
+Events (button presses) reach Home Assistant without any extra setting. The option **"Allow the device
+to perform Home Assistant actions"** is not needed; leave it off unless your own YAML uses
+`homeassistant.action`.
+
+> 🔒 **Security:** The firmware from the web installer has no fixed key. When you add it to Home
+> Assistant, Home Assistant creates an own encryption key for this device automatically (needs Home
+> Assistant 2025.8 or newer). Updates over Wi-Fi (OTA) stay open until you take the device over in the
+> ESPHome Device Builder ("Take control"); then add `password: !secret ota_password` under `ota:`.
+> With option B, the Device Builder creates a key and an OTA password for you.
 
 ### 6. Configuration
 
@@ -191,7 +198,7 @@ again every 4 hours, so a lost telegram does not leave the heating in the wrong 
 
 From Home Assistant: the component brings its own action **`esphome.<device>_easywave_send`** (e.g.
 `esphome.easywave_gateway_easywave_send`) with `address` (number, e.g. `4075088` for 0x3e2e50), `key`
-(A, B, C or D) and `repeats` (0 = default). Nothing needs to be added to the YAML. Switch it off with
+(A, B, C or D) and `repeats` (0 = default, at most 300 ≈ 11 s). Nothing needs to be added to the YAML. Switch it off with
 `api_action: false` under `easywave:`.
 
 Send any Easywave telegram from an ESPHome automation, e.g. to imitate your existing hand transmitter:
@@ -382,8 +389,15 @@ von **whitewhidow** erarbeitet – siehe Abschnitt 11.
    (oder [easywave-esp32.yaml](examples/easywave-esp32.yaml)) ab `external_components:` einfügen.
 3. Auf **Install** klicken.
 
-Damit Ereignisse in Home Assistant ankommen: **Einstellungen → Geräte & Dienste → ESPHome →** dein
-Gerät **→ ⚙️** und **„Dem Gerät erlauben, Home-Assistant-Aktionen auszuführen“** einschalten.
+Ereignisse (Tastendrücke) kommen ohne weitere Einstellung in Home Assistant an. Die Option **„Dem
+Gerät erlauben, Home-Assistant-Aktionen auszuführen“** wird nicht gebraucht; lass sie aus, außer deine
+eigene YAML nutzt `homeassistant.action`.
+
+> 🔒 **Sicherheit:** Die Firmware aus dem Web-Installer hat keinen festen Schlüssel. Beim Hinzufügen in
+> Home Assistant erzeugt Home Assistant automatisch einen eigenen Schlüssel für genau dieses Gerät
+> (ab Home Assistant 2025.8). Updates über WLAN (OTA) bleiben offen, bis du das Gerät im ESPHome Device
+> Builder übernimmst („Take control“); dann unter `ota:` `password: !secret ota_password` ergänzen.
+> Bei Weg B legt der Device Builder Schlüssel und OTA-Passwort selbst an.
 
 ### 6. Konfiguration
 
@@ -489,7 +503,7 @@ Neustart des ESP wieder gesendet.
 
 Aus Home Assistant: Die Komponente bringt eine eigene Aktion **`esphome.<gerät>_easywave_send`** mit (z. B.
 `esphome.easywave_gateway_easywave_send`) mit `address` (Zahl, z. B. `4075088` für 0x3e2e50), `key`
-(A, B, C oder D) und `repeats` (0 = Standard). In der YAML muss dafür nichts ergänzt werden. Abschalten
+(A, B, C oder D) und `repeats` (0 = Standard, höchstens 300 ≈ 11 s). In der YAML muss dafür nichts ergänzt werden. Abschalten
 mit `api_action: false` unter `easywave:`.
 
 Beliebige Easywave-Telegramme aus einer ESPHome-Automation senden, z. B. um den vorhandenen Handsender

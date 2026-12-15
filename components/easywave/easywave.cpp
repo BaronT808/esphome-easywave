@@ -70,8 +70,14 @@ void EasywaveComponent::send(uint32_t address, char button, int repeats) {
     ESP_LOGW(TAG, "Address %06x: checksum unknown, cannot send", (unsigned) address);
     return;
   }
+  if (this->jobs_.size() >= MAX_QUEUED_JOBS) {
+    ESP_LOGW(TAG, "Send queue full (%u commands), address %06x dropped", (unsigned) MAX_QUEUED_JOBS,
+             (unsigned) address);
+    return;
+  }
+  if (repeats > MAX_REPEATS) ESP_LOGW(TAG, "repeats %d limited to %d", repeats, MAX_REPEATS);
   ESP_LOGI(TAG, "Send address %06x, button %c", (unsigned) address, button);
-  this->jobs_.push_back({bits, repeats > 0 ? repeats : this->repeats_, 0});
+  this->jobs_.push_back({bits, effective_repeats(repeats, this->repeats_), 0});
   // We do not hear our own telegrams: tell entities that follow this address (listen:) directly
   for (auto *l : this->state_listeners_)
     if (l->follows_own_sends() && l->listens_to(address & 0x3FFFFF)) l->on_transmitter_press(button);
@@ -81,6 +87,10 @@ void EasywaveComponent::learn_channel(int channel) {
   uint32_t address = this->channel_address(channel);
   std::string bits = encode(address, 'A');
   if (bits.empty()) return;
+  if (this->jobs_.size() >= MAX_QUEUED_JOBS) {
+    ESP_LOGW(TAG, "Send queue full, teaching channel %d not started", channel);
+    return;
+  }
   ESP_LOGI(TAG, "Teach channel %d: send address %06x, button A", channel, (unsigned) address);
   this->jobs_.push_back({bits, LEARN_REPEATS, channel});
   char msg[80];

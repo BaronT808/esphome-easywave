@@ -100,7 +100,7 @@ SEND_SCHEMA = cv.Schema(
         cv.GenerateID(): cv.use_id(EasywaveComponent),
         cv.Required(CONF_ADDRESS): cv.templatable(cv.hex_int_range(min=0, max=0x3FFFFF)),
         cv.Required(CONF_BUTTON): cv.templatable(validate_button),
-        cv.Optional(CONF_REPEATS, default=0): cv.templatable(cv.int_range(min=0, max=100)),
+        cv.Optional(CONF_REPEATS, default=0): cv.templatable(cv.int_range(min=0, max=300)),
     }
 )
 
