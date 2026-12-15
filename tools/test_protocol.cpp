@@ -168,6 +168,13 @@ int main(int argc, char **argv) {
   CHECK(effective_repeats(301, 10) == MAX_REPEATS, "301 limited");
   CHECK(effective_repeats(2000000000, 10) == MAX_REPEATS, "huge value limited");
   CHECK(effective_repeats(0, 0) == 1, "at least one telegram");
+  // Button input: only exactly one of A-D (any case)
+  CHECK(parse_button("A") == 'A' && parse_button("b") == 'B' && parse_button("c") == 'C' && parse_button("D") == 'D',
+        "valid buttons");
+  CHECK(parse_button("") == 0, "empty button rejected");
+  CHECK(parse_button("E") == 0, "E rejected (was sent as B)");
+  CHECK(parse_button("Hallo") == 0, "word rejected (was sent as B)");
+  CHECK(parse_button("Auf") == 0, "word starting with A rejected");
   CHECK(MAX_REPEATS == 300 && MAX_QUEUED_JOBS == 64, "limits");
 
   printf(failures ? "\n%d Fehler / failures\n" : "\nAlle Tests bestanden / all tests passed\n", failures);

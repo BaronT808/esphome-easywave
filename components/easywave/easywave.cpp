@@ -65,7 +65,16 @@ void EasywaveComponent::set_correction(float khz, bool save) {
 }
 
 void EasywaveComponent::send(uint32_t address, char button, int repeats) {
-  std::string bits = encode(address & 0x3FFFFF, button);
+  if (address > 0x3FFFFF) {
+    ESP_LOGW(TAG, "Address %u is not a 22-bit Easywave address, nothing sent", (unsigned) address);
+    return;
+  }
+  button = parse_button(std::string(1, button));
+  if (button == 0) {
+    ESP_LOGW(TAG, "Invalid button (only A, B, C or D), nothing sent");
+    return;
+  }
+  std::string bits = encode(address, button);
   if (bits.empty()) {
     ESP_LOGW(TAG, "Address %06x: checksum unknown, cannot send", (unsigned) address);
     return;

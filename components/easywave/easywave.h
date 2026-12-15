@@ -100,8 +100,9 @@ class EasywaveComponent : public Component,
   }
   void learn_channel(int channel);
   // Home Assistant action "easywave_send": address (22 bit), key A/B/C/D (any case), repeats (0 = default)
+  // Invalid input (address outside 0..0x3FFFFF, key not exactly A/B/C/D) is rejected, nothing is sent.
   void api_send(int32_t address, std::string key, int32_t repeats) {
-    this->send(static_cast<uint32_t>(address), key.empty() ? 'B' : static_cast<char>(toupper(key[0])), repeats);
+    this->send(static_cast<uint32_t>(address), parse_button(key), repeats);
   }
   uint32_t channel_address(int channel) const { return easywave::channel_address(this->seed_, channel); }
 
@@ -167,8 +168,8 @@ template<typename... Ts> class SendAction : public Action<Ts...>, public Parente
   TEMPLATABLE_VALUE(std::string, button)
   TEMPLATABLE_VALUE(int, repeats)
   void play(const Ts &...x) override {
-    std::string b = this->button_.value(x...);
-    this->parent_->send(this->address_.value(x...), b.empty() ? 'B' : b[0], this->repeats_.value(x...));
+    this->parent_->send(this->address_.value(x...), parse_button(this->button_.value(x...)),
+                        this->repeats_.value(x...));
   }
 };
 
