@@ -142,6 +142,9 @@ void EasywaveComponent::loop() {
   this->radio_->begin_tx();
   gpio_set_level(pin, 0);
   gpio_set_direction(pin, GPIO_MODE_OUTPUT);
+  // Carrier first, telegram after: the receiver needs a few ms of signal to settle. Without this
+  // lead-in the start of every telegram is lost, because we switch back to receiving in between.
+  delayMicroseconds(GAP_US);
   Job &job = this->jobs_.front();
   this->transmit_one_(job.bits);
   if (--job.remaining <= 0) {
