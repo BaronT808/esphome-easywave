@@ -54,6 +54,12 @@ by **whitewhidow** – see section 11.
 - 8 jumper wires
 - Home Assistant with the **ESPHome** integration
 
+**Optional: enclosure and carrier board.** For a tidy device there is a 3D-printable snap-fit enclosure
+(three variants, no screws, no supports) and a small carrier board you can order at JLCPCB for a few
+euros. Both are tested. Files, pictures and instructions: **[hardware/](hardware/README.md)**.
+
+<p align="center"><a href="hardware/README.md"><img src="hardware/images/enclosure-pcb-exploded.png" alt="Enclosure with carrier board" width="420"></a></p>
+
 ### 4. Wiring
 
 | CC1101 | ESP32-C3 | ESP32 |
@@ -359,6 +365,13 @@ von **whitewhidow** erarbeitet – siehe Abschnitt 11.
   433 MHz funktionieren nicht.
 - 8 Steckkabel
 - Home Assistant mit der **ESPHome**-Integration
+
+**Optional: Gehäuse und Trägerplatine.** Für ein ordentliches Gerät gibt es ein 3D-druckbares
+Klick-Gehäuse (drei Varianten, ohne Schrauben, ohne Stützen) und eine kleine Trägerplatine, die man für
+ein paar Euro bei JLCPCB bestellen kann. Beides ist getestet. Dateien, Bilder und Anleitung:
+**[hardware/](hardware/README.md)**.
+
+<p align="center"><a href="hardware/README.md"><img src="hardware/images/enclosure-pcb-exploded.png" alt="Gehäuse mit Trägerplatine" width="420"></a></p>
 
 ### 4. Verdrahtung
 
