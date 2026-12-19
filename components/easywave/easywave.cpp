@@ -213,7 +213,9 @@ void EasywaveComponent::publish_calibration_(const std::string &text) {
 }
 
 bool EasywaveComponent::on_receive(remote_base::RemoteReceiveData data) {
-  const auto &x = data.get_raw_data();
+  // ESPHome up to 2026.11 hands over a std::vector, from 2026.12 a std::span: copy into our own vector
+  const auto &raw = data.get_raw_data();
+  const std::vector<int32_t> x(raw.begin(), raw.end());
   auto frames = decode(x);
   if (frames.empty()) return false;
   uint32_t now = millis();
