@@ -27,6 +27,18 @@ static const int TX_BURST = 10;
 static const int MAX_REPEATS = 300;
 static const size_t MAX_QUEUED_JOBS = 64;
 
+// Button from user input: exactly one character A, B, C or D (any case) -> 'A'..'D', else 0.
+inline char parse_button(const std::string &s) {
+  if (s.size() != 1) return 0;
+  switch (s[0]) {
+    case 'A': case 'a': return 'A';
+    case 'B': case 'b': return 'B';
+    case 'C': case 'c': return 'C';
+    case 'D': case 'd': return 'D';
+    default: return 0;
+  }
+}
+
 // Telegrams to send for one command: 0 or less = the configured default, more than
 // MAX_REPEATS = MAX_REPEATS.
 inline int effective_repeats(int requested, int fallback) {
