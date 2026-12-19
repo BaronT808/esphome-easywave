@@ -135,19 +135,22 @@ void EasywaveComponent::loop() {
     }
   }
 
-  // Sending: one telegram per loop pass, so Wi-Fi and Home Assistant keep running in between
+  // Sending: up to TX_BURST telegrams back to back without leaving TX (like a real hand transmitter),
+  // then back to receiving for one loop pass, so Wi-Fi and Home Assistant keep running in between
   if (this->jobs_.empty() || this->cal_step_ >= 0) return;
   if (now - this->last_tx_end_ < GAP_US / 1000 + 1) return;
   gpio_num_t pin = static_cast<gpio_num_t>(this->tx_pin_);
   this->radio_->begin_tx();
   gpio_set_level(pin, 0);
   gpio_set_direction(pin, GPIO_MODE_OUTPUT);
-  // Carrier first, telegram after: the receiver needs a few ms of signal to settle. Without this
-  // lead-in the start of every telegram is lost, because we switch back to receiving in between.
-  delayMicroseconds(GAP_US);
   Job &job = this->jobs_.front();
-  this->transmit_one_(job.bits);
-  if (--job.remaining <= 0) {
+  int burst = job.remaining < TX_BURST ? job.remaining : TX_BURST;
+  for (int i = 0; i < burst; i++) {
+    this->transmit_one_(job.bits);
+    delayMicroseconds(GAP_US);  // gap belongs to the telegram, the receiver must not see our own signal
+  }
+  job.remaining -= burst;
+  if (job.remaining <= 0) {
     if (job.learn_channel > 0) {
       char msg[160];
       snprintf(msg, sizeof(msg),
@@ -158,7 +161,6 @@ void EasywaveComponent::loop() {
     }
     this->jobs_.pop_front();
   }
-  delayMicroseconds(GAP_US);  // gap belongs to the telegram, the receiver must not see our own signal
   gpio_set_direction(pin, GPIO_MODE_INPUT);
   this->radio_->begin_rx();
   this->last_tx_end_ = millis();

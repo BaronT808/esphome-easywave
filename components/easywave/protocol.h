@@ -16,6 +16,10 @@ namespace easywave {
 // repeats are separated by a 4970 µs gap. 1 = high->low, 0 = low->high.
 static const uint32_t CHIP_US = 490;
 static const uint32_t GAP_US = 4970;
+// Telegrams sent back to back in one go without switching the radio back to receiving. Receivers
+// such as the Eldat RCJ01 ignore telegrams that each start right after the transmitter switched on.
+// 10 telegrams = about 0.4 s, the same as the tested YAML version v12.
+static const int TX_BURST = 10;
 
 // Limits for sending, so a wrong value (e.g. from a Home Assistant action) cannot keep the
 // transmitter busy for hours: at most 300 telegrams per command (about 11 s, long enough to dim) and at most
